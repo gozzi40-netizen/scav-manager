@@ -14,7 +14,9 @@
 - **Luce delle stanze** — cotta nei vertici. Nessuna luce dinamica in più.
 - **File** — nuovi `world/kit.js`, `world/buildings.js`, `world/exterior.js`. Volumi riflessi in `yard.js` aggiornati a dieci.
 
-### Compatibilità con la sessione 3
+### Compatibilità con le sessioni 3 e 4
+Branch integrato con `main` a `e9931f3` prima della consegna.
+
 **IA** — `route()` parte dalla cella arrotondata della guardia. Se la guardia è a filo di una parete, quella cella può risultare occupata e il percorso resta vuoto. Succede già in `main`. Ho allineato alla griglia le facce dei nuovi solidi e dei container; la regola è commentata in `exterior.js`.
 
 | Guardie verso 150 mete casuali | `main` | A2 |
@@ -24,32 +26,32 @@
 
 **Collisioni** — i solidi passano da 37 a 81, le coperture `cover()` da 6 a 16. I container sono spostati di 0,5 m. Le pareti del magazzino hanno 10 cm di margine invisibile per lato, varco invariato.
 
-**Loot** — guardia eliminata in ciascuna stanza nuova: la sacca compare, è raggiungibile e si raccoglie con E.
+**Loot** — tutte e cinque le casse raggiunte a piedi, aperte e svuotate nello zaino fino al limite di peso. Guardia eliminata in ciascuna stanza nuova: la sacca compare e si raccoglie.
 
 **Riparo** — accovacciati dietro i sacchi si è coperti, in piedi si spara sopra.
 
 ### Test e misure
 | Verifica | Esito |
 | --- | --- |
-| Test Node | 8 su 8 |
+| Test Node | 10 su 10 |
 | Passaggi larghi 1,5 m verso dossier, uscite e stanze | sì, nessuna zona isolata |
 | Spazio libero attorno alle uscite | 6,8 m |
-| Raid con danni attivi, tre per uscita | sempre estratto: ovest 100 HP, est 10 HP, identico a `main` |
+| Raid con danni attivi, tre per uscita | sempre estratto: ovest 100 HP, est 10 HP, identico a `main` in S03 |
 | Raid attraverso officina e infermeria, danni disattivati | estratto |
 | Pareti | fermano i colpi |
-| Touch emulato a 844×390 | movimento, sguardo, fuoco |
+| Touch emulato a 844×390 | movimento, fuoco, zaino |
 | Console e risorse remote | nessun errore, nessuna richiesta esterna |
 
-| 1280×720 | `main` | A2 | Obiettivo |
+| 1280×720 | `main` (S03) | A2 | Obiettivo |
 | --- | --- | --- | --- |
-| Draw call dallo spawn | 131 | 60 | 250 |
-| Triangoli dallo spawn | 12.060 | 34.600 | 60.000 |
+| Draw call dallo spawn | 131 | 60, 69 con le casse di S04 | 250 |
+| Triangoli dallo spawn | 12.060 | 34.708 | 60.000 |
 | Fotogramma allo spawn | 13,2 ms | 16,5 ms | — |
 | Fotogramma nel magazzino | 15,7 ms | 19,4 ms | — |
 | Fotogramma sul piazzale | 15,4 ms | 17,9 ms | — |
 | Costo delle pozzanghere sul piazzale | 1,8 ms | 1,2 ms | — |
 
-I tempi sono medie di due mediane in resa software su CPU, senza GPU: valgono solo come confronto. La differenza fra i due costi delle pozzanghere rientra nel rumore della misura. I raid sono giocati da uno script che preme i tasti del motore e non spara né si cura.
+I tempi sono misurati prima dell'integrazione di S04 e sono medie di due mediane in resa software su CPU, senza GPU: valgono solo come confronto. La differenza fra i due costi delle pozzanghere rientra nel rumore della misura. I raid sono giocati da uno script che preme i tasti del motore e non spara né si cura.
 
 **Non verificato** — GPU reali, telefoni fisici, Safari, Firefox, mouse vero, GitHub Pages.
 
@@ -59,7 +61,7 @@ I tempi sono medie di due mediane in resa software su CPU, senza GPU: valgono so
 
 ### Richieste a Codex
 1. **`route()`** — se la cella di partenza è occupata, partire dalla cella libera più vicina. Risolverebbe i 2 casi rimasti su 450, entrambi su spigoli.
-2. **Loot nelle stanze** — l'infermeria si presta a bende e kit, l'officina a munizioni. Punti liberi proposti: (23, −5), (27, −5), (−25, −1), (−29, −7).
+2. **Casse nelle stanze** — ora sono vuote. L'infermeria si presta a bende e kit, l'officina ad attrezzi e bobine. Punti già verificati liberi per `caches`: (23, −5), (27, −5), (−25, −1), (−29, −7).
 3. **Pattuglie** — le stanze nuove non sono sorvegliate finché nessuno spara.
 
 ### Piani e scale · proposta, non realizzata
