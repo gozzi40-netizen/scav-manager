@@ -1,52 +1,45 @@
 import * as T from "../vendor/three.module.min.js";
-import { grain } from "../textures/grain.js";
+import { buildWarehouse } from "./warehouse.js";
+import { buildYard } from "./yard.js";
+
+// Volumi provvisori fino ad A2, usati anche per i riflessi nelle pozzanghere
+const containers = [
+  [8, 8],
+  [12, -5],
+  [21, 12],
+  [-22, 16],
+  [-13, -21],
+];
 export function buildWorld({ scene, box }) {
   const steel = 0x465059;
-  box(
-    0,
-    -0.1,
-    0,
-    66,
-    0.2,
-    66,
-    new T.MeshLambertMaterial({ color: 0x57534c, map: grain() }),
-    false,
-  );
+  // Solidi invisibili: bloccano giocatore, vista e proiettili; la grafica è fusa a parte
+  const proxy = new T.MeshBasicMaterial({ visible: false }),
+    solid = (x, y, z, w, h, d) => box(x, y, z, w, h, d, proxy);
+
   for (const i of [-32, 32]) {
     box(i, 1, 0, 0.4, 2, 64, steel);
     box(0, 1, i, 64, 2, 0.4, steel);
   }
-  // Shed, entrance centred on x=-8
-  box(-10, 6, -3, 16, 0.35, 18, 0x222a31, false);
-  box(-10, 3, -12, 16, 6, 0.3, steel);
-  for (const x of [-18, -2]) box(x, 3, -3, 0.3, 6, 18, steel);
-  box(-15, 3, 6, 6, 6, 0.3, steel);
-  box(-3, 3, 6, 2, 6, 0.3, steel);
-  box(-8, 5, 6, 8, 2, 0.3, steel, false);
+  const lampFlicker = buildWarehouse({ scene, solid });
+  const water = buildYard({
+    scene,
+    boxes: [
+      [-10, 3.2, -3, 16.3, 6.4, 18.3, 0x2f4a52],
+      ...containers.map(([x, z]) => [x, 1.6, z, 4, 3.2, 10, 0x5d2c25]),
+      [3, 9, -19, 5, 2.2, 5, 0x3b444b],
+    ],
+    lights: [
+      [-8, 4.5, 6.9, 0xffa64d],
+      [3, 9.5, -16.9, 0xb08a58],
+      [-25, 2, -25, 0x3fbf90],
+      [25, 2, -23, 0x3fbf90],
+    ],
+  });
   const amber = new T.MeshBasicMaterial({ color: 0xffc475 });
-  for (const [x, y, w, h] of [
-    [-16, 3, 0.28, 2],
-    [-14, 3, 0.28, 2],
-    [-14.5, 4, 1.3, 0.28],
-    [-8, 4, 2, 0.14],
-  ])
-    box(x, y, 6.21, w, h, 0.14, amber, false);
-  for (const [x, z] of [
-    [-8, 5],
-    [-10, -4],
-    [4, -16],
-  ]) {
-    const light = new T.PointLight(0xff973d, 45, 13);
-    light.position.set(x, 3.6, z);
-    scene.add(light);
-  }
-  for (const [x, z] of [
-    [8, 8],
-    [12, -5],
-    [21, 12],
-    [-22, 16],
-    [-13, -21],
-  ]) {
+  const towerLight = new T.PointLight(0xff973d, 45, 13);
+  towerLight.position.set(4, 3.6, -16);
+  scene.add(towerLight);
+  for (const [x, z] of containers) {
     box(x, 1.6, z, 4, 3.2, 10, 0x893e31);
     for (let i = -5; i <= 5; i++)
       box(x, 1.6, z + i, 4.12, 3.2, 0.15, 0x61362f, false);
@@ -69,5 +62,9 @@ export function buildWorld({ scene, box }) {
   const lamp = new T.SpotLight(0xffe6be, 1400, 65, 0.21, 0.6);
   lamp.position.set(3, 9, -16);
   scene.add(lamp, lamp.target);
-  return (t) => lamp.target.position.set(Math.sin(t * 0.6) * 18, 0, 7);
+  return (t) => {
+    lamp.target.position.set(Math.sin(t * 0.6) * 18, 0, 7);
+    lampFlicker(t);
+    water(t);
+  };
 }
