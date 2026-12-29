@@ -55,11 +55,12 @@ export function buildWarehouse({ scene, solid, cover }) {
     DARK = 0x39434a,
     OXIDE = 0x9a4a38;
 
-  // ---- Guscio: collisioni invariate rispetto al prototipo
-  solid(-10, 3, -12, 16, 6, 0.3);
-  for (const x of [-18, -2]) solid(x, 3, -3, 0.3, 6, 18);
-  solid(-15, 3, 6, 6, 6, 0.3);
-  solid(-3, 3, 6, 2, 6, 0.3);
+  // ---- Guscio: 10 cm di margine per lato, così la cella intera accanto alla
+  // parete resta libera e route() trova sempre un punto di partenza
+  solid(-10, 3, -12, 16, 6, 0.5);
+  for (const x of [-18, -2]) solid(x, 3, -3, 0.5, 6, 18);
+  solid(-15, 3, 6, 6, 6, 0.5);
+  solid(-3, 3, 6, 2, 6, 0.5);
   // Doppia pelle: fuori vernice petrolio, dentro zincato
   const wall = (x, z, w, d, y = 3, h = 6) => {
     const alongX = w > d,
