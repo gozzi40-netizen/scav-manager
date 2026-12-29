@@ -478,8 +478,92 @@
  .terrain .marker img{height:28px}
 }
 </style>
+  <style>body{--o:#ffb056;--line:#384039;background:radial-gradient(ellipse at 30% 0,#232b25,transparent 58vh),#101412;color:#f6f2e7;padding-bottom:110px;overflow-x:hidden}
+body>header{background:#151b18;border-bottom:1px solid #424736}
+.bar{height:68px}
+nav{gap:4px}
+nav button{padding-inline:9px;font-size:14px}
+nav button.active{background:#ffbc5e0d;border-color:var(--o);color:var(--o)}
+button{background:#282f2a;border-color:#404940;min-height:40px}
+button.primary{background:#ffb253;color:#1b1913;border-color:#ffc981;font-size:21px}
+button:focus-visible,summary:focus-visible{outline:2px solid #ffbc66}
+.card,.panel,dialog,.ops,.stash article{background:#191f1c}
+.commandHero{margin-top:22px;border-radius:12px;isolation:isolate;position:relative;overflow:hidden;padding:38px;border:1px solid #625039;line-height:1.55}
+.commandHero:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#0d1516ed,transparent 80%),linear-gradient(0deg,#101511bb,transparent);z-index:0}
+.commandHero>*:not(.scene){position:relative}
+.commandHero h1{font-size:clamp(34px,6vw,65px);margin:10px 0 2px}
+.kicker,.tracktitle,.brief small{color:#ffcb88;font:bold 12px monospace;letter-spacing:1px}
+.actions,.switch,.numbers,.brief{display:flex;gap:10px}
+.switch,.actions{margin-top:20px}
+.switch button,.numbers button,.brief>.item{flex:1}
+.numbers,.brief{margin:14px 0}
+.numbers button{flex-direction:column;gap:2px;background:#1a221e;font-size:13px;font-weight:500;padding:12px 0}
+.numbers strong{font:31px B;color:#9be0af}
+.numbers button:nth-child(2) strong{color:#9fcadd}
+.numbers button:nth-child(3) strong{color:#f3be6c}
+.numbers button:last-child strong,.warning{color:#fc957b}
+.brief>.item,.track,.news{background:#1b211d;border:1px solid var(--line);border-radius:7px;padding:15px;margin:0}
+.news{margin-bottom:6px;line-height:1.5}
+.faces{display:flex;flex-wrap:wrap;margin-top:6px}
+.faces img,.dealer{width:34px;height:40px;object-fit:contain;image-rendering:pixelated}
+.card meter{width:100%;margin-bottom:6px}
+.gear .tileArt{width:56px;margin-left:auto}
+.card .face{width:98px}
+#wire{position:fixed;right:18px;bottom:22px;border-radius:50%;width:54px;height:54px;background:#29392e;color:#b5edb9;border:1px solid #81987b;box-shadow:0 6px 24px #0009;z-index:12}
+#wire i{width:26px;height:26px}
+#radioCount{position:absolute;right:-2px;top:-3px}
+#notice:not(:empty){position:fixed;bottom:110px;left:50%;transform:translateX(-50%);background:#d6ebbb;color:#182215;border-radius:6px;padding:12px;z-index:14;pointer-events:none}
+.track{margin:8px 0 16px}
+.ops .track{border:0;margin:0}
+.tracktitle{display:flex;justify-content:space-between;margin-bottom:12px;letter-spacing:0}
+.stops{display:grid;grid-template-columns:repeat(5,1fr);position:relative;font-size:12px;text-align:center;color:#c5ccbf}
+.stops:before{content:'';position:absolute;left:10%;width:80%;height:3px;top:6px;background:linear-gradient(to right,#a7e8ae var(--pct),#59635c var(--pct))}
+.stops span:before{content:'';display:block;margin:0 auto 8px;position:relative;width:11px;height:11px;border:2px solid #829183;background:#19221b;border-radius:50%}
+.stops .passed:before{background:#b3ed94;border-color:#e0ffce}
+.stops .passed{color:#b3ed94}
+.inspect{padding:0;display:block}
+dialog .sprite{max-width:180px;height:auto;margin:auto}
+.filters{margin:12px 0}
+summary{cursor:pointer;padding:12px 0}
+.stash{margin-top:8px}
+dialog{max-height:88dvh;overflow:auto}
+@media(max-width:1050px){
+.bar{height:60px;padding:0;flex-wrap:nowrap}
+nav{position:fixed;inset:auto 0 0;width:100%;height:auto;display:grid;grid-template-columns:repeat(5,1fr);background:#141a17;border-top:1px solid #414a42;z-index:15;gap:0;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex-direction:column;gap:5px;height:65px;font-size:clamp(10px,2.7vw,13px);padding:0;border-bottom:0;border-top:3px solid transparent}
+nav i{display:block;width:21px;height:21px}
+#wire{bottom:calc(78px + env(safe-area-inset-bottom));right:10px;width:47px;height:47px}
+body{padding-bottom:calc(155px + env(safe-area-inset-bottom))}
+}
+@media(max-width:650px){
+.commandHero{margin-top:12px;padding:23px 15px}
+.numbers{gap:5px}.numbers button{font-size:12px}
+.brief{flex-direction:column}
+.stops{font-size:clamp(9px,2.65vw,12px)}
+.track{padding:12px 5px}
+.tracktitle{padding:0 6px}
+.brand{font-size:19px}
+.bar,.bar .group{gap:5px}
+.filters{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px}
+.filters button{flex:none;padding:9px}
+.stash article{overflow-wrap:anywhere}
+.stash .tileArt{width:100%;max-width:120px}
+.actions button{padding:10px}
+.gear .tileArt{width:42px}
+}
+@media(max-width:365px){
+.brand{font-size:16px;gap:6px}
+.bar .cash{font-size:12px}
+.cash i{display:none}
+.section h2{font-size:22px}
+.section{flex-wrap:wrap}
+.gear .row{flex-wrap:wrap}
+}
+</style>
   <header><div class="bar" id="bar"></div></header>
   <main id="app"></main>
+  <button id="wire" onclick="radioDesk()" aria-label="Centrale radio"><span id="radioCount" aria-live="polite"></span></button>
+  <div id="notice" role="status"></div>
   <dialog id="modal"></dialog>
   <script type="text/plain">Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
 
@@ -742,15 +826,8 @@ function draw() {
     '<div class="brand">' +
     icon("skull") +
     "SCAV <span>MANAGER</span></div><nav>" +
-    ["Raid", "Inventario", "Mercato", "Rifugio","Contratti"]
-      .map((t, i) =>
-        btn(
-          icon(["crosshair", "package", "store", "house","scroll-text"][i]) + t + (i===0?'<span id="radioCount" aria-live="polite"></span>':''),
-          "page=" + i + ";slot=null;filterTier=-1;draw()",
-          page === i ? "active" : "",
-        ),
-      )
-      .join("") +
+    ["Comando","Operazioni","Scav","Logistica","Rifugio"].map((n,i)=>btn(
+     icon(["map-pin","crosshair","users","package","house"][i])+n,"navigate("+sections[i]+")",sectionIndex()===i?"active":"")).join("")+
     "</nav>" +
     group(
       '<div class="cash">' +
@@ -765,11 +842,11 @@ function draw() {
         ),
     );
   const [map, min, risk] = maps[z];
-  app.innerHTML = page
-    ? page===5?wall():page===4?board():shop()
-    : sky()+mapView()+title(
+  const ops=subnav(6,4,"Destinazioni","Contratti")
+  app.innerHTML=page===0?dashboard():page===5?wall():page===4?ops+board():page===3?shop():page===1||page===2?subnav(1,2,"Inventario","Mercato")+shop():page===6?
+    ops+sky()+title(
         "crosshair",
-        "Zone di raid",
+        "01 / Zona",
         group(
           maps.slice(0,s.keys===2?5:4)
             .map(
@@ -781,7 +858,7 @@ function draw() {
             btn(icon("chevron-right"), "z=(z+1)%(s.keys===2?5:4);draw()", "square"),
         ),
       ) +
-      `<div class="hero"><img class="scene" style="filter:hue-rotate(${[0, 58, 187, 330,108][z]}deg)" src="${assets["m"+z]}" alt=""><canvas aria-hidden="true" class="scene atmosphere" width="600" height="156" data-zone="${z}"></canvas><div class="tag">${icon("map-pin")} Zona 0${z + 1}</div><h1>${map}</h1><div class="group stats">${group(icon("clock") + min + " min")}${group('<span style="display:flex;align-items:center;gap:8px;color:' + ["#ffbf57", "#92df9a", "#ff8269", "#ff6960","#bb9eff"][z] + '">' + icon("triangle-alert") + "Rischio " + risk.toLowerCase() + "</span>")}${group(icon("package") + "Bottino ×" + loot())}</div>${btn("Prepara raid" + icon("arrow-right"), "prepare()", "primary")}</div>` +
+      `<div class="hero"><img class="scene" style="filter:hue-rotate(${[0, 58, 187, 330,108][z]}deg)" src="${assets["m"+z]}" alt=""><canvas aria-hidden="true" class="scene atmosphere" width="600" height="156" data-zone="${z}"></canvas><div class="tag">${icon("map-pin")} Zona 0${z + 1}</div><h1>${map}</h1><div class="group stats">${group(icon("clock") + min + " min")}${group('<span style="display:flex;align-items:center;gap:8px;color:' + ["#ffbf57", "#92df9a", "#ff8269", "#ff6960","#bb9eff"][z] + '">' + icon("triangle-alert") + "Rischio " + risk.toLowerCase() + "</span>")}${group(icon("package") + "Bottino ×" + loot())}</div>${btn("Prepara raid" + icon("arrow-right"), "prepare()", "primary")}</div>` +itinerary(z)+mapView():
       title(
         "users",
         'Squadra scav <span class="count">' +
@@ -819,6 +896,7 @@ function card(u, i) {
         "</small></div>",
     ) +
     btn(condition(u)+' · Morale '+u.morale,'care('+i+')','bare wide')+
+    '<meter min="0" max="100" value="'+u.morale+'" aria-label="Morale"></meter><small>'+(roles[u.role]||'Recluta')+' · '+u.runs+' rientri · '+u.scars+' cicatrici</small>'+
     (u.mod>=0?'<small>'+goods[u.mod]+'</small>':'')+
     (u.end&&u.squad?'<p>'+(jobs[u.job]?.[1]||"Raid libero")+" · "+u.squad+"</p>":"")+
     '<div class="gear">' +
@@ -829,7 +907,7 @@ function card(u, i) {
           icon(j === 2 ? "radio" : j ? "shield" : "swords") +
           (j === 2 ? "Comunicazioni" : j ? "Protezione" : "Arma") +
           "</span>" +
-          (goods[g] || "—") +
+          (g>=0?tileArt(g,goods[g]):"")+(goods[g] || "—") +
           "</div>",
       )
       .join("") +
@@ -1086,7 +1164,7 @@ function plan() {
   const { points, notes } = chemistryFor(picked);
   const job = jobs[mission];
   pop(
-    maps[z][0] + " · " + maps[z][1] + " min",
+    "02 / Squadra · "+maps[z][0],
     (job ? "<b>" + job[1] + "</b><p>" + job[3] + "</p>" : "") +
       "<small>Squadra " +
       picked.size +
@@ -1118,9 +1196,9 @@ function plan() {
         .join("") || "<p>Nessuno scav disponibile.</p>") +
       commandPlan()+"<p>Munizioni ×"+s.bag[12]+" · Una per arma, +2 punti in ordine di selezione.</p>"+notes.join("") + planEstimate(points) +
       "<p>Probabilità iniziali, massimo 97%. In caso di morte perdi lo scav e il suo equipaggiamento. Se scegli Radio, al via viene equipaggiata una radio libera se necessario. Radio disponibili in inventario · " + spareRadios() + ".</p>" +
-      btn(
-        "Avvia raid · " + picked.size,
-        "deploy()",
+      (!eligible()?'<p class="warning">'+(!picked.size?'Seleziona almeno uno scav.':spareRadios()<0?'Radio insufficienti.':'Controlla i requisiti del contratto e le radio.')+'</p>':'')+btn(
+        "Rivedi piano · " + picked.size,
+        "reviewRaid()",
         "wide primary",
         !eligible(),
       ),
@@ -1427,7 +1505,7 @@ function tick() {
         "channel(" + i + ")",
         "outline wide",
       );
-    movePin(u,pending);opStatus(u,pending);if (page) return;
+    movePin(u,pending);opStatus(u,pending);if (page!==7) return;
     let t = Math.ceil((u.end - Date.now()) / 1000);
     document.getElementById("timer" + i).innerHTML =
       pending ? btn(icon("radio")+"Rispondi · "+Math.ceil((u.next+60000-Date.now())/1000)+" s","channel("+i+")","wide calling") :
@@ -1449,11 +1527,13 @@ function tick() {
     const el=document.getElementById("prob"+j)
     if(el)el.innerHTML=liveEstimate(Number(j))
   }
-  banner.innerHTML = alerts;
-  const count=banner.childElementCount;
-  if(page&&(s.dispatch||s.team.some(v=>v.end||v.missing))){
-    banner.insertAdjacentHTML("beforeend",btn(icon("map-pin")+"Sala operativa"+(s.dispatch?" · Nuovo rapporto":""),"page=0;draw()","wide outline"))
+  const count=(alerts.match(/<button/g)||[]).length
+  const time=document.getElementById("localTime")
+  if(time){
+    time.textContent=new Date(Date.now()).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})
+    if(Number(document.querySelector(".commandHero canvas").dataset.zone)!==(world().time+1)%4)return draw()
   }
+  banner.innerHTML=count?alerts:""
   const badge = document.getElementById("radioCount");
 
   const label = count ? String(count) : "";
@@ -1889,6 +1969,7 @@ function aftermath(u, ok) {
       u.radio=u.linked=false
       u.net=0
       u.externalUsed=false
+      u.lastProgress=(u.end-u.depart)/(60000*maps[u.zone][1])
       delete u.end;
       u.lostAt = u.zone;
       note = "Disperso · organizza un recupero";
@@ -2026,11 +2107,11 @@ function relations(j) {
 function reputationBonus(j) {
   return j >= 0 ? clamp(Math.trunc(s.standing[sides[j]] / 3), -5, 5) : 0;
 }
-const quote = (j) =>
+const quote = (j,period=Math.floor(Date.now()/300000)) =>
   Math.round(
     price[j] *
       (1 +
-        0.17 * Math.sin(Math.floor(Date.now() / 300000) + j * 13.7) +
+        0.17 * Math.sin(period + j * 13.7) +
         clamp((s.stock[j] || 0) * 0.02, -0.1, 0.1)),
   );
 function costOf(j, buy) {
@@ -2039,6 +2120,7 @@ function costOf(j, buy) {
   );
 }
 function trade(j, buy) {
+  if(!buy&&locked(j))return;
   const cost = costOf(j, buy);
   if (buy ? s.cash < cost||volume()+size(j)>storage() : !s.bag[j]) return;
   sound(0)
@@ -2047,7 +2129,7 @@ function trade(j, buy) {
   s.cash += buy ? -cost : cost;
   s.bag[j] += buy ? 1 : -1;
   s.stock[j] = (s.stock[j] || 0) + (buy ? 1 : -1);
-  done();
+  done();toast(goods[j]+(buy?" · −":" · +")+money(cost));
 }
 let marketPeriod = 0,
   slot = null,
@@ -2061,6 +2143,7 @@ function storeGrid() {
       (buy
         ? saleItem(j)
         : s.bag[j]) &&
+      (category===-1||(category===5?locked(j):kind(j)===category)) &&
       (filterTier < 0 || grade[j] === filterTier),
   );
   return (
@@ -2071,7 +2154,7 @@ function storeGrid() {
       ? "Influiscono anche domanda e reputazione Scav."
       : "Seleziona Sposta e poi la nuova posizione per scambiare due pile.") +
     "</p>" +
-    '<div class="filters">' +
+    categories()+'<details><summary>Rarità · '+(grades[filterTier]||"Tutte")+'</summary><div class="filters">' +
     ["Tutti", ...grades]
       .map((n, i) =>
         btn(
@@ -2081,19 +2164,19 @@ function storeGrid() {
         ),
       )
       .join("") +
-    '</div><br><div class="stash">' +
+    '</div></details><div class="stash">' +
     (ids
       .map(
         (j) =>
           '<article style="--tier:' +
           colors[grade[j]] +
           '"><small>' +
-          grades[grade[j]] + "</small>"+pixel(j)+"<small>"+mass(j)+" kg · "+size(j)+" celle"+
+          (locked(j)?"★ ":"")+grades[grade[j]] + "</small>"+btn(pixel(j),"inspectItem("+j+")","inspect")+"<small>"+mass(j)+" kg · "+size(j)+" celle"+
           "</small><h3>" +
           (j<17?goods[j]:parts[(j-17)%16]) +
           "</h3><span>×" +
           s.bag[j] +
-          " · " +
+          (buy?(quote(j)>quote(j,marketPeriod-1)?" · ↑ ":" · ↓ "):" · ") +
           (bonus[j]
             ? "+" + bonus[j] + " punti"
             : j === 10
@@ -2107,12 +2190,12 @@ function storeGrid() {
                     : "Scambio") +
           "</span>" +
           btn(
-            (buy ? "Compra " : "Vendi ") + money(costOf(j, buy)),
+            (buy ? (s.cash<costOf(j,buy)?"Fondi insufficienti · ":volume()+size(j)>storage()?"Deposito pieno · ":"Compra ") : locked(j)?"Protetto · ":"Vendi ") + money(costOf(j, buy)),
             "trade(" + j + "," + buy + ")",
             "",
-            buy && (s.cash < costOf(j, buy)||volume()+size(j)>storage()),
+            buy ? (s.cash < costOf(j, buy)||volume()+size(j)>storage()):locked(j),
           ) +
-          (buy?"":btn("Smonta","dismantle("+j+")","bare"))+(buy
+          (buy?"":btn("Smonta","dismantle("+j+")","bare",locked(j)))+(buy
             ? ""
             : btn(
                 slot === null ? "Sposta" : slot === j ? "Annulla" : "Scambia",
@@ -2333,13 +2416,18 @@ function mapView(){
    const op=lead.missing?"Disperso":jobs[lead.job]?.[1]||(lead.target?"Recupero":"Raid libero")
    return `<section class="ops"><header>${op} · ${maps[z][0]}</header>
    <div class="terrain"><img src="${assets["m"+z]}" alt=""><canvas class="atmosphere" width="600" height="156" data-zone="${z}"></canvas>`+
-   team.map((u,k)=>`<button class="marker" id="pin${u.uid}" style="--lane:${k};--count:${team.length}" onclick="mapContact(${s.team.indexOf(u)})"><img src="${assets["p"+(u.id%4)]}" alt="">${name(u)}</button>`).join("")+'</div>'+
+   team.map((u,k)=>`<button class="marker" id="pin${u.uid}" style="--lane:${k};--count:${team.length}" onclick="mapContact(${s.team.indexOf(u)})"><img src="${assets["p"+(u.id%4)]}" alt="">${name(u)}</button>`).join("")+`</div><div id="route${lead.uid}">${itinerary(z,lead)}</div>`+
    team.map(u=>`<div class="oprow"><b>${name(u)}</b><span id="status${u.uid}"></span></div>`).join("")+'</section>'
  }).join("")+'<small>Posizioni stimate · Tocca uno scav per aprire il contatto. Il bollettino UNTAR arriva alle 08:00 del giorno successivo, ora locale.</small></details>'
 }
 function opStatus(u,pending){
  const el=document.getElementById("status"+u.uid)
  if(!el)return
+ const path=document.getElementById("route"+u.uid)
+ if(path){
+   const html=itinerary(u.zone,u)
+   if(path.dataset.html!==html){path.innerHTML=html;path.dataset.html=html}
+ }
  const i=s.team.indexOf(u)
  const remaining=Math.ceil(((u.evac||u.end||u.bulletin)-Date.now())/1000)
  const clock=Math.floor(remaining/60)+":"+String(remaining%60).padStart(2,"0")
@@ -2440,6 +2528,121 @@ function remember(i){
  (m.squad?'<p>Squadra · '+m.squad+'</p>':'')+(m.last?'<p>Ultima azione<br>'+m.last+'</p>':''))+
  '<div class="relics">'+(m.gear.length?m.gear.map(relic).join(''):relic(-1))+'</div>'+
  btn('Wall of Glory','modal.close();page=5;draw()','wide'))
+}
+
+document.getElementById("wire").insertAdjacentHTML("afterbegin",icon("radio"))
+const sections=[0,6,7,1,3]
+const sectionIndex=()=>sections.indexOf(({2:1,4:6,5:3})[page]??page)
+let category=-1
+function navigate(to){
+ const dir=sections.indexOf(to)<sectionIndex()?-1:1
+ page=to;slot=null;filterTier=-1;category=-1
+ if(modal.open)modal.close()
+ draw()
+ window.scrollTo?.(0,0)
+ if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+   app.animate?.([{opacity:.55,transform:'translateX('+dir*40+'px)'},{opacity:1,transform:'none'}],{duration:190})
+}
+function subnav(a,b,left,right){
+ return '<div class="switch">'+[a,b].map((n,i)=>btn(i?right:left,'navigate('+n+')',page===n?'outline':'')).join('')+'</div>'
+}
+let gesture
+document.addEventListener('touchstart',e=>{
+ const t=e.touches[0]
+ gesture=e.touches.length===1&&!modal.open&&!e.target.closest('input,select,dialog,.filters,nav')?{x:t.clientX,y:t.clientY,map:e.target.closest('.hero')}:null
+},{passive:true})
+document.addEventListener('touchcancel',()=>gesture=null)
+document.addEventListener('touchend',e=>{
+ const g=gesture;gesture=null
+ if(!g||modal.open)return
+ const dx=e.changedTouches[0].clientX-g.x,dy=e.changedTouches[0].clientY-g.y
+ if(Math.abs(dx)<55||Math.abs(dx)<2*Math.abs(dy))return
+ const step=dx<0?1:-1
+ if(g.map&&page===6){const n=s.keys===2?5:4;z=(z+n+step)%n;draw();return}
+ const to=sections[sectionIndex()+step]
+ if(to!=null)navigate(to)
+},{passive:true})
+const routes=[
+ ['Varco','Deposito','Dogana','Ponte','Uscita'],
+ ['Sentiero','Torre','Segheria','Lago','Confine'],
+ ['Stazione','Piazza','Clinica','Garage','Tunnel'],
+ ['Blocco','Rovine','Bunker','Argine','Molo'],
+ ['Filtro','Camere','Archivio','Caveau','Ascensore']
+]
+function itinerary(zone,u){
+ const progress=u?u.missing?(u.lastProgress??0):Math.max(0,Math.min(1,((u.verdict?u.end:Date.now())-u.depart)/(maps[zone][1]*60000))):0
+ const p=Number.isFinite(progress)?Math.floor(progress*100):0
+ const labels=routes[zone]
+ const next=Math.min(4,Math.floor(p/25)+1)
+ const stopped=u&&(u.missing||u.verdict==='kia')
+ return '<div class="track"><div class="tracktitle">'+(u?(stopped?'Ultima stima':u.early?'Rientro anticipato':p===100?'Fine percorso':'Prossimo · '+labels[next])+'<strong>'+p+'%</strong>':'Itinerario previsto · 5 checkpoint')+'</div><div class="stops" style="--pct:'+p+'%">'+labels.map((n,i)=>'<span class="'+(u&&i*25<=p?'passed':'')+'">'+n+'</span>').join('')+'</div></div>'
+}
+function dashboard(){
+ const w=world(),z=(w.time+1)%4
+ const counts=[0,0,0,0]
+ for(const u of s.team)counts[u.missing?3:u.end?1:u.severe||u.hurt?2:0]++
+ return `<div class="commandHero"><img class="scene" src="${assets["m"+z]}" alt=""><canvas class="scene atmosphere" width="600" height="156" data-zone="${z}"></canvas>
+ <div class="kicker">COMANDO &nbsp; / &nbsp; <time id="localTime"></time></div>
+ <h1>${w.night?'Notte':'Giorno'} · ${w.weather}</h1>
+ <div>${w.event} · ${maps[w.zone][0]}</div>
+ <div class="actions">${btn('Nuovo raid '+icon('arrow-right'),'navigate(6)','primary')}${btn('Contratti','navigate(4)')}</div></div>`+
+ '<div class="numbers">'+counts.map((n,i)=>btn('<strong>'+n+'</strong>'+['Pronti','In raid','Feriti','Dispersi'][i],'navigate('+(i===1?6:7)+')')).join('')+'</div>'+
+ mapView()+ '<div class="brief">'+item('<small>BOSS AVVISTATO · '+maps[z][0]+'</small><h3>'+w.boss+'</h3>',btn('Intel','bossInfo()','outline'))+
+ item('<small>PERSONALE · '+s.team.length+' / '+cap()+'</small><div class="faces">'+s.team.map(u=>`<img alt="${name(u)}" src="${assets["p"+(u.id%4)]}">`).join('')+'</div>',btn('Squadra','navigate(7)'))+'</div>'+
+ title('scroll-text','Ultimi rapporti',btn('Registro','raidLog()','bare'))+
+ (s.log.slice(0,3).map(x=>'<p class="news">'+x.split('<br>')[0]+'</p>').join('')||'<p>Nessun rapporto ricevuto.</p>')
+}
+function radioDesk(){
+ const calls=s.team.map((u,i)=>u.end>Date.now()&&speaker(u)===u&&u.radio?item(name(u)+' · '+maps[u.zone][0],btn(Date.now()>=u.next?'Rispondi':'Ascolta','channel('+i+')','outline')):'').join('')
+ pop('Centrale radio',(calls||'<p>Nessuna squadra in linea.</p>')+btn('Sala operativa','navigate(0)','wide'))
+}
+function reviewRaid(){
+ if(!eligible())return plan()
+ const {points,notes}=chemistryFor(picked)
+ let total=0
+ const rows=[...picked].map(i=>{
+ const u=s.team[i],gear=[...u.g,u.mod].filter(j=>j>=0)
+ if(radios.has(i)&&u.g[2]!==9)gear.push(9)
+ total+=gear.reduce((a,j)=>a+costOf(j,false),0)
+ return item(name(u)+' · '+(radios.has(i)?'Radio':'Senza radio')+'<br><small>'+(gear.map(j=>goods[j]).join(' · ')||'Nessun equipaggiamento')+'</small>','<b>'+adjusted(u,points[i]||0)+'%</b>')
+ }).join('')
+ pop('03 / Conferma','<h3>'+maps[z][0]+' · '+maps[z][1]+' min</h3>'+itinerary(z)+'<p>Probabilità individuali di rientro</p>'+rows+notes.join('')+planEstimate(points)+'<p>Valore di vendita a rischio · '+money(total)+'</p>'+btn('Avvia raid','deploy()','wide primary')+btn('Modifica squadra','plan()','wide bare'))
+ modal.scrollTop=0
+}
+function toast(text){
+ const el=document.getElementById('notice')
+ el.textContent=text
+ clearTimeout(el.timer);el.timer=setTimeout(()=>el.textContent='',2600)
+}
+const kind=j=>j<3?0:j<6?1:j===10||j===11||j===12?2:j===9||j>=13&&j<17?3:4
+function categories(){
+ return '<div class="filters">'+['Tutto','Armi','Protezioni','Scorte','Accessori','Materiali','Preferiti'].map((t,i)=>btn(t,'category='+(i-1)+';draw()',category===i-1?'outline':'')).join('')+'</div>'
+}
+function locked(j){return s.favorites?.includes(j)}
+function favorite(j){
+ s.favorites=locked(j)?s.favorites.filter(v=>v!==j):[...(s.favorites||[]),j]
+ save();draw();inspectItem(j)
+}
+function inspectItem(j){
+ const buy=page===2
+ const comparison=j<6?s.team.map(u=>{const g=u.g[j<3?0:1],diff=bonus[j]-(bonus[g]||0);return item(name(u)+' · '+(goods[g]||'—'),(diff>0?'+':'')+diff+' pt')}).join(''):''
+ pop(goods[j],pixel(j)+'<p>'+grades[grade[j]]+' · '+mass(j)+' kg · '+size(j)+' celle · In deposito ×'+s.bag[j]+'</p>'+
+ btn(locked(j)?'★ Sblocca vendita e smontaggio':'☆ Proteggi dai comandi di vendita e smontaggio','favorite('+j+')','wide outline')+
+ (comparison?'<p>Bonus base rispetto alla dotazione attuale</p>'+comparison:'')+
+ (!buy&&s.bag[j]>1&&!locked(j)?btn('Vendi pila ×'+s.bag[j]+' · '+money(stackPrice(j)),'sellStack('+j+')','wide'):''))
+}
+function stackPrice(j){
+ const old=s.stock[j]||0
+ let sum=0
+ for(let n=0;n<s.bag[j];n++){s.stock[j]=old-n;sum+=costOf(j,false)}
+ s.stock[j]=old;return sum
+}
+function sellStack(j){
+ if(locked(j)||!s.bag[j])return
+ const sum=stackPrice(j)
+ s.cash+=sum;stats().sales+=sum;s.stock[j]=(s.stock[j]||0)-s.bag[j]
+ if(j<6)s.wear[j]=[]
+ s.bag[j]=0;done();toast('Vendita · +'+money(sum))
 }
 
 const sounds = [0, 1, 2].map(
@@ -3301,7 +3504,7 @@ function merchants() {
     dealerName
       .map((n, i) =>
         btn(
-          n + " · Lv " + (1 + Math.min(3, Math.floor(s.dealers[i] / 4))),
+          '<img class="dealer" alt="" src="' + assets["p"+(i % 4)] + '">'+n + " · Lv " + (1 + Math.min(3, Math.floor(s.dealers[i] / 4))),
           "dealer=" + i + ";draw()",
           dealer === i ? "outline" : "",
         ),
@@ -3356,6 +3559,7 @@ function craft(j, n) {
   done();
 }
 function dismantle(j) {
+  if(locked(j))return;
   if (!s.bag[j]) return;
   s.bag[j]--;
   if (j < 6) s.wear[j].shift();
@@ -3560,6 +3764,7 @@ if(typeof requestAnimationFrame==='function'){
  }
  requestAnimationFrame(animateMaps)
 }</script>
+
 
 
 </html>
