@@ -1,6 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { spawn, intel, exits, blocked, advance } from "../gameplay/raid.js";
+import {
+  spawn,
+  intel,
+  exits,
+  blocked,
+  patrols,
+  advance,
+} from "../gameplay/raid.js";
 import { buildWorld } from "../world/depot.js";
 import { Scene } from "../vendor/three.module.min.js";
 test("Dossier obbligatorio e dieci secondi consecutivi", () => {
@@ -34,6 +41,15 @@ test("Percorsi accessibili dal punto di ingresso", () => {
       continue;
     seen.add(x + "," + z);
     queue.push([x + 1, z], [x - 1, z], [x, z + 1], [x, z - 1]);
+  }
+  for (const roll of [0, 0.4, 0.9]) {
+    let first = true;
+    const group = patrols(() => (first ? ((first = false), 0.9) : roll));
+    assert.equal(patrols(() => roll).length, 4 + Math.floor(roll * 3));
+    for (const [x, z] of group) {
+      assert(seen.has([x, z].join(",")), "Posizione irraggiungibile " + [x, z]);
+      assert(Math.hypot(x - spawn[0], z - spawn[1]) > 16);
+    }
   }
   for (const target of [intel, ...exits]) assert(seen.has(target.join(",")));
 });

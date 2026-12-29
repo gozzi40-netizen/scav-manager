@@ -7,12 +7,15 @@ import {
   advanceCare,
 } from "../gameplay/survival.js";
 import { track } from "../gameplay/combat.js";
-test("Emorragia dopo tre impatti, cure a tempo e scorte", () => {
+test("Emorragia dopo due impatti, cure a tempo e scorte", () => {
   const s = patient();
-  for (let n = 0; n < 3; n++) wound(s);
+  wound(s);
+  assert.equal(s.hp, 75);
+  assert(!s.bleed);
+  wound(s, () => 0.2);
   assert(s.bleed);
   advanceCare(s, 5);
-  assert.equal(s.hp, 66);
+  assert.equal(s.hp, 21);
   assert(startCare(s, "bandage"));
   assert(!startCare(s, "kit"));
   advanceCare(s, 1);
@@ -24,7 +27,8 @@ test("Emorragia dopo tre impatti, cure a tempo e scorte", () => {
   advanceCare(s, 3);
   assert(!s.kits);
   assert(!startCare(s, "kit"));
-  assert(s.hp > 99 && s.hp <= 100);
+  assert.equal(s.hits, 1);
+  assert(s.hp > 50 && s.hp < 60);
 });
 test("Il kit non rianima", () => {
   const s = patient();
@@ -46,4 +50,20 @@ test("La guardia cerca una via attorno a una barriera", () => {
     assert(!blocks(g.model.position.x, g.model.position.z));
   }
   assert(g.model.position.x > 1);
+});
+
+test("Secondo colpo critico o terzo letale anche dopo benda", () => {
+  for (const roll of [0.19, 0.2, 0.99]) {
+    const s = patient();
+    wound(s);
+    wound(s, () => roll);
+    if (roll >= 0.2) {
+      assert.equal(s.hp, 25);
+      assert(startCare(s, "bandage"));
+      advanceCare(s, 1.6);
+      assert(!s.bleed);
+      wound(s);
+    }
+    assert.equal(s.hp, 0);
+  }
 });

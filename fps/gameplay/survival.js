@@ -9,9 +9,16 @@ export function patient() {
     searched: 0,
   };
 }
-export function wound(s) {
-  s.hp = Math.max(0, s.hp - 10);
-  if (++s.hits % 3 === 0) s.bleed = true;
+export function wound(s, random = Math.random) {
+  if (!s.hp) return;
+  s.hits++;
+  if (s.hits >= 3 || (s.hits === 2 && random() < 0.2)) {
+    s.hp = 0;
+    s.action = null;
+    return;
+  }
+  s.hp = Math.min(s.hp, s.hits === 1 ? 75 : 25);
+  s.bleed = s.hits === 2;
 }
 export function startCare(s, type) {
   if (s.action || s.hp <= 0) return false;
@@ -25,7 +32,8 @@ export function advanceCare(s, dt) {
   if (!s.action || !s.hp || (s.action.left -= dt) > 0) return false;
   if (s.action.type === "kit") {
     s.kits--;
-    s.hp = Math.min(100, s.hp + 35);
+    s.hits = Math.max(0, s.hits - 1);
+    s.hp = Math.min(s.hits ? 75 : 100, s.hp + 35);
   } else s.bandages--;
   s.bleed = false;
   s.action = null;

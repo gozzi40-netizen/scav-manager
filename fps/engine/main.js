@@ -13,7 +13,7 @@ import {
   wound,
   startCare,
   advanceCare,
-} from "../gameplay/survival.js";
+} from "../gameplay/survival.js?v=7";
 import { overhead } from "./cover.js";
 import * as fx from "../audio/effects.js";
 import { pace, hear, track } from "../gameplay/combat.js";
@@ -27,7 +27,7 @@ import {
   patrols,
   blocked,
   advance,
-} from "../gameplay/raid.js";
+} from "../gameplay/raid.js?v=7";
 const $ = (s) => document.querySelector(s),
   canvas = $("canvas"),
   menu = $("#menu");
@@ -125,11 +125,11 @@ function toggle(id) {
 for (const id of ["low", "run", "aim", "lamp", "sound"])
   $("#" + id).onclick = () => toggle(id);
 
-const guards = patrols.map(([x, z]) => {
+const guards = patrols().map(([x, z]) => {
   const model = guard();
   scene.add(model);
   model.position.set(x, 0, z);
-  return { model, x, z, hp: 2, cool: 2 };
+  return { model, x, z, hp: 2, cool: 1.1 + Math.random() * 0.8 };
 });
 const file = box(
   intel[0],
@@ -478,12 +478,17 @@ function preventGesture(e) {
 }
 for (const name of ["gesturestart", "gesturechange", "dblclick"])
   document.addEventListener(name, preventGesture, { passive: false });
-document.addEventListener("touchmove", (e) => {
-  if (playing || e.touches.length > 1) preventGesture(e);
-}, { passive: false });
+document.addEventListener(
+  "touchmove",
+  (e) => {
+    if (playing || e.touches.length > 1) preventGesture(e);
+  },
+  { passive: false },
+);
 for (const target of [canvas, $("#fire"), $("#fireLeft")])
   target.addEventListener("touchstart", preventGesture, { passive: false });
-const standalone = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+const standalone =
+  navigator.standalone || matchMedia("(display-mode: standalone)").matches;
 $("#iosTip").hidden = standalone || !/iPhone|iPod/.test(navigator.userAgent);
 let firstStart = true;
 const full = $("#full");
@@ -502,8 +507,14 @@ $("#play").disabled = false;
 $("#play").textContent = "ENTRA IN RAID";
 $("#play").onclick = () => {
   if (over) return location.reload();
-  if (firstStart && !standalone && matchMedia("(pointer:coarse)").matches &&
-      document.fullscreenEnabled && !document.fullscreenElement) full.click();
+  if (
+    firstStart &&
+    !standalone &&
+    matchMedia("(pointer:coarse)").matches &&
+    document.fullscreenEnabled &&
+    !document.fullscreenElement
+  )
+    full.click();
   firstStart = false;
   fx.enable();
   fx.mute(muted);
@@ -602,7 +613,7 @@ function update(dt) {
       g.until = t + 5;
       g.model.lookAt(pos.x, 0, pos.z);
       if ((g.cool -= dt) <= 0) {
-        g.cool = 2.3;
+        g.cool = 1.7 + Math.random() * 0.5;
         wound(body);
         fx.shot(0.42);
         $("#hud").animate(
@@ -641,7 +652,13 @@ function update(dt) {
       : bag
         ? "E · SACCHEGGIA"
         : "";
-  $("#blood").textContent = body.bleed ? "EMORRAGIA · B / H" : "";
+  $("#blood").textContent = body.bleed
+    ? "GRAVE · EMORRAGIA · B / H"
+    : body.hits === 2
+      ? "FERITA GRAVE"
+      : body.hits
+        ? "FERITA LIEVE"
+        : "";
   $("#health").style.color = body.bleed || body.hp <= 30 ? "#ff8269" : "";
   $("#carry").textContent = "I · " + kg(weight(body));
   $("#energy").value = stamina.energy;
