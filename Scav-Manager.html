@@ -449,6 +449,34 @@
 @media(prefers-reduced-motion:no-preference){#radioCount:not(:empty){animation:signal 1.4s infinite}}
 @keyframes signal{50%{box-shadow:0 0 0 4px #ff873e44}}
 .odds{font-size:13px;color:#ffab97;margin:8px 0;line-height:1.55}.odds strong{color:#87dfae}.modeChoice{display:flex;flex-wrap:wrap;gap:6px}.modeChoice button{font-size:13px;padding:8px}.modeChoice .group{gap:4px}
+
+.tileArt{display:block;width:100%;aspect-ratio:3/2;background:url(data:image/png;base64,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) no-repeat;background-size:700% 600%;image-rendering:pixelated}
+.bunker button .tileArt{max-width:288px}
+.bunker button{white-space:normal;min-width:0;height:auto}
+.bunker button span:last-child{padding:6px 0;line-height:1.35}
+.bunker{grid-template-columns:repeat(3,minmax(0,1fr))}
+.stash .sprite{position:relative;display:grid;place-items:center;height:104px;background:radial-gradient(#383d40,#121518);border-radius:5px}
+.sprite .tileArt{max-width:132px}
+.sprite .material{position:absolute;bottom:2px;right:4px;background:#111b;padding:2px 5px}
+#field summary{cursor:pointer;font:bold 20px monospace;padding:12px 0;color:#ffbe80}
+.ops{margin:10px 0;background:#191c20;border:1px solid #494644;border-radius:8px;overflow:hidden}
+.ops header{padding:12px;font:bold 16px monospace}
+.terrain{position:relative;height:clamp(212px,25vw,285px);isolation:isolate}
+.terrain>img,.terrain>canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated;z-index:-1}
+.terrain .marker img{width:32px;height:40px;object-fit:contain;image-rendering:pixelated}
+.terrain .marker{display:flex;gap:4px;padding:3px 6px;max-width:32%;min-height:0}
+.terrain .unknown{color:#ffb063;border-style:dashed}
+.unknown img{filter:grayscale(1)}
+.oprow{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;gap:8px;border-top:1px solid #34393e}
+.oprow button{font:13px monospace;padding:7px;white-space:normal}
+@media(max-width:550px){
+ .bunker{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .bunker button{font-size:13px}
+ .stash{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stash article{padding:9px;min-width:0}
+ .terrain .marker{flex-direction:column;font-size:10px}
+ .terrain .marker img{height:28px}
+}
 </style>
   <header><div class="bar" id="bar"></div></header>
   <main id="app"></main>
@@ -1166,9 +1194,9 @@ const calls = [
 function start(i, radio = false, groupRaid=null) {
   const u = s.team[i],
     now = groupRaid?.now??Date.now();
-  if (u.end || (radio && u.g[2] !== 9)) return;
+  if (!available(u) || (radio && u.g[2] !== 9)) return;
   Object.assign(u, {
-    net:0,linked:false,chief:false,hunt:false,fatal:false,world:world(),zone: z,depart:now,party:groupRaid?.party||0,target:groupRaid?.target||0,critical:false,handled:false,follow:null,
+    verdict:null,searchNote:null,contactRisk:0,checkAt:now+maps[z][1]*36000,signalLost:false,net:0,linked:false,chief:false,hunt:false,fatal:false,world:world(),zone: z,depart:now,party:groupRaid?.party||0,target:groupRaid?.target||0,critical:false,handled:false,follow:null,
     ch: adjusted(u,groupRaid?.bonus||0),job:groupRaid?.job??-1,squad:groupRaid?.squad||"",summary:"",
     qty: loot(),
     end: now + 60000 * maps[z][1],
@@ -1225,7 +1253,9 @@ function decide(u, k, manual,situation=encounter(u)) {
 }
 function advance(u) {
   if(u.net&&speaker(u)!==u)return advance(speaker(u))
-  while (u.next < u.end && Date.now() >= u.next + (u.radio ? 60000 : 0)) {
+  // Process only orders that expired before the contact check.
+  const limit=Math.min(Date.now(),u.checkAt||Infinity)
+  while (u.next < u.end && limit >= u.next + (u.radio ? 60000 : 0)) {
     if(trouble(u)){assist(s.team.indexOf(u),u.id%5===3?0:1,u.next,true);continue}
     const veteran = u.ch >= 75 ? 1 : 0;
     const greedy = u.ch < 35 ? 0 : 1;
@@ -1329,6 +1359,40 @@ function done() {
 }
 function tick() {
   if(refreshCare())return
+  for(const u of s.team.filter(v=>v.end&&!v.verdict)) {
+    advance(u)
+    if(u.checkAt && Date.now()>=u.checkAt && u.end>u.checkAt){
+      const at=u.checkAt
+      u.checkAt=0
+      // Allocate part of the existing failure chance to a mid-raid dropout.
+      if(u.radio&&groupOf(u).length===1) u.contactRisk=(100-u.ch)/500
+      if(u.contactRisk && Math.random()<u.contactRisk){
+        u.signalLost=true
+        u.end=at
+        u.next=at
+        u.history.push(u.radio?'Segnale radio interrotto':'Ultima posizione sconosciuta')
+      }else advance(u)
+      save()
+    }
+  }
+  for(const u of s.team.filter(v=>v.end && !v.verdict && Date.now()>=v.end)){
+    const witness=groupOf(u).find(v=>v!==u)
+    u.verdict=u.fatal?'kia':u.signalLost?'mia':Math.random()*100*(1-(u.contactRisk||0))<u.ch?'safe':witness?'kia':'mia'
+    if(u.verdict==='kia'&&witness)u.history.push(name(witness)+' conferma la perdita')
+    save()
+  }
+  for(const u of s.team){
+    if(!u.end||!u.verdict||!u.target||u.searchNote)continue
+    const target=s.team.find(v=>v.uid===u.target&&v.missing)
+    if(!target){u.searchNote="Ricerca chiusa da UNTAR";save();continue}
+    target.rescuer=null
+    u.searchNote=u.verdict==="safe"&&!u.early?searchResult(target,"Pattuglia"):"Recupero fallito"
+    save()
+    if(modal.open)modal.close()
+    return draw()
+  }
+  const lost=s.team.findIndex(v=>v.end&&v.verdict==='mia')
+  if(lost>=0)return report(lost,true)
   const weatherBar=document.querySelector(".sky")
   if(weatherBar&&weatherBar.dataset.minute!==String(Math.floor(Date.now()/60000))){
     weatherBar.outerHTML=sky()
@@ -1343,6 +1407,7 @@ function tick() {
   }
 
   s.team.forEach((u, i) => {
+    if(u.missing){movePin(u,false);opStatus(u,false);return}
     if (!u.end) return;
     advance(u);
     updateChannel(u, i);
@@ -1362,7 +1427,7 @@ function tick() {
         "channel(" + i + ")",
         "outline wide",
       );
-    movePin(u,pending);if (page) return;
+    movePin(u,pending);opStatus(u,pending);if (page) return;
     let t = Math.ceil((u.end - Date.now()) / 1000);
     document.getElementById("timer" + i).innerHTML =
       pending ? btn(icon("radio")+"Rispondi · "+Math.ceil((u.next+60000-Date.now())/1000)+" s","channel("+i+")","wide calling") :
@@ -1378,15 +1443,19 @@ function tick() {
             active ? "outline wide" : "wide",
             !active&&!u.linked,
           )
-        : btn("Rapporto raid", "report(" + i + ")", "primary wide");
+        : btn(u.verdict==="kia"?"KIA · Rapporto":"Rapporto raid", "report(" + i + ")", "primary wide");
   });
   if(page===4)for(const j of Object.keys(s.contracts)){
     const el=document.getElementById("prob"+j)
     if(el)el.innerHTML=liveEstimate(Number(j))
   }
   banner.innerHTML = alerts;
+  const count=banner.childElementCount;
+  if(page&&(s.dispatch||s.team.some(v=>v.end||v.missing))){
+    banner.insertAdjacentHTML("beforeend",btn(icon("map-pin")+"Sala operativa"+(s.dispatch?" · Nuovo rapporto":""),"page=0;draw()","wide outline"))
+  }
   const badge = document.getElementById("radioCount");
-  const count = banner.childElementCount;
+
   const label = count ? String(count) : "";
   if (badge.textContent !== label) {
     badge.textContent = label;
@@ -1402,11 +1471,12 @@ function tick() {
   }
 }
 
-function report(i) {
-  if(!s.team[i]?.end)return;
+function report(i,silent=false) {
+  if(!s.team[i]?.end||Date.now()<s.team[i].end)return;
+  if(!s.team[i].verdict){tick();if(!s.team[i]?.end)return;}
   advance(s.team[i]);
   let u = s.team[i],
-    ok = !u.fatal && Math.random() * 100 < u.ch,
+    ok = u.verdict==="safe",
     found = [];
   if (ok) {
     delete u.end;
@@ -1442,7 +1512,7 @@ function report(i) {
   s.log.unshift(msg);
   s.log = s.log.slice(0, 25);
   done();
-  showOutcome(u,ok,found)
+  if(!silent)showOutcome(u,ok,found)
 }
 
 function previewOutcome(ok){
@@ -1811,9 +1881,14 @@ function aftermath(u, ok) {
     else if (r > 0.72 + u.skills[2]*.015) u.hurt = Date.now() + 600000;
     note = condition(u) + (u.early ? " · Estrazione anticipata · Morale −5 · Bottino ×1" : "");
   } else {
-    const missing = !u.fatal && Math.random() < 0.25;
+    const missing = u.verdict==="mia";
     if (missing) {
       u.missing = true;
+      u.deadInField=Math.random()<.55
+      u.bulletin=nextBulletin(u.end)
+      u.radio=u.linked=false
+      u.net=0
+      u.externalUsed=false
       delete u.end;
       u.lostAt = u.zone;
       note = "Disperso · organizza un recupero";
@@ -1836,16 +1911,35 @@ function aftermath(u, ok) {
     if (!missing) { commemorate(u); s.team.splice(s.team.indexOf(u), 1); }
   }
   finishParty(u, ok ? (u.early ? "early" : "ok") : "lost");
-  const target = s.team.find((v) => v.uid === u.target);
-  if (target) {
-    target.rescuer = null;
-    if (ok && !u.early) {
-      target.missing = false;
-      target.severe = true;
-      note += " · " + name(target) + " recuperato, richiede cure";
-    } else note += " · Recupero fallito";
+  if(u.searchNote)note+=" · "+u.searchNote
+  return note
+}
+function nextBulletin(time){
+  const d=new Date(time)
+  d.setDate(d.getDate()+1)
+  return d.setHours(8,0,0,0)
+}
+function searchResult(u,source,final=false){
+  u.evac=0
+  u.rescuer=null
+  let text=source+' · '+name(u)+' · '
+  if(!final && Math.random()>=.7) text+='Nessuna traccia. Ricerca ripetibile.'
+  else if(u.deadInField){
+    text+='Morte confermata · '+maps[u.lostAt][0]
+    u.end=Date.now()
+    u.history.push(text)
+    commemorate(u)
+    stats().kia++
+    s.team.splice(s.team.indexOf(u),1)
+  }else{
+    u.missing=false
+    u.severe=true
+    text+='Ritrovato vivo · ricovero necessario'
+    u.diary.unshift(text)
   }
-  return note;
+  s.dispatch=[text,s.dispatch].filter(Boolean).join("<br>")
+  s.log.unshift(text)
+  return text
 }
 function rescue(i) {
   const u = s.team[i];
@@ -1853,7 +1947,7 @@ function rescue(i) {
     "Recupero · " + name(u),
     "<p>" +
       maps[u.lostAt][0] +
-      " · Riporta lo scav al rifugio completando il raid. Un rientro anticipato interrompe la ricerca.</p>" +
+      " · Completa il raid per cercarlo. 70% di trovare lo scav vivo o confermarne la morte, 30% di non trovare tracce. Il rientro anticipato interrompe la ricerca.</p>" +
       s.team
         .map((v, k) =>
           available(v)
@@ -1868,38 +1962,42 @@ function rescue(i) {
         )
         .join("") +
       item(
-        "Soccorso esterno · 5 min",
-        btn("Chiama UNTAR", "evacuate(" + i + ")", "outline"),
+        "Ricerca UNTAR · 5 min · un tentativo",
+        btn("Chiama UNTAR", "evacuate(" + i + ")", "outline",u.externalUsed),
       ),
   );
 }
 function evacuate(i) {
   const u = s.team[i];
-  u.evac = Date.now() + 300000;
+  if(!u.missing||u.externalUsed||u.rescuer)return;u.externalUsed=true;u.evac = Date.now() + 300000;
   u.rescuer = "UNTAR";
   done();
 }
 function searchFor(i, k, r) {
   const v = s.team[k];
   s.team[i].rescuer = name(v);
-  z = s.team[i].lostAt;
+  page=0;z = s.team[i].lostAt;
   start(k, r, { target: s.team[i].uid });
 }
 function refreshCare() {
   let changed = false;
-  for (const u of s.team) {
-    if (u.evac && Date.now() >= u.evac) {
-      u.evac = 0;
-      u.missing = false;
-      u.rescuer = null;
-      u.severe = true;
-      changed = true;
+  for (const u of [...s.team]) {
+    if(u.missing){
+      if(!u.bulletin){u.bulletin=nextBulletin(Date.now());changed=true}
+      if(u.evac&&Date.now()>=u.evac&&u.evac<u.bulletin){
+        searchResult(u,"Ricerca UNTAR");changed=true
+      }
+      const earlierSearch=s.team.some(v=>v.target===u.uid&&v.end&&v.end<u.bulletin&&!v.searchNote)
+      if(!earlierSearch&&u.missing&&s.team.includes(u)&&Date.now()>=u.bulletin){
+        searchResult(u,"Bollettino UNTAR",true);changed=true
+      }
     }
     if (u.hurt && Date.now() >= u.hurt) {
       u.hurt = 0;
       changed = true;
     }
   }
+  if(changed&&modal.open)modal.close();
   if (
     changed ||
     ((page === 1 || page === 2) &&
@@ -1992,7 +2090,7 @@ function storeGrid() {
           '"><small>' +
           grades[grade[j]] + "</small>"+pixel(j)+"<small>"+mass(j)+" kg · "+size(j)+" celle"+
           "</small><h3>" +
-          goods[j] +
+          (j<17?goods[j]:parts[(j-17)%16]) +
           "</h3><span>×" +
           s.bag[j] +
           " · " +
@@ -2219,82 +2317,40 @@ function assist(i, k, t, auto = false) {
   syncGroup(u,groupOf(u));if (auto) save();
   else done();
 }
-function mapView() {
-  const active = s.team.filter((u) => u.end);
-  if (!active.length) return "";
-  return (
-    '<div id="field">' +
-    title("map-pin", "Mappa tattica") +
-    [...new Set(active.map((u) => u.zone))]
-      .map((zone) => {
-        const team = active.filter((u) => u.zone === zone);
-        const phase = zone * 29;
-        const y = (x) => 49 + 21 * Math.sin((x + phase) / 14);
-        const road = Array.from(
-          { length: 91 },
-          (_, i) => i + 5 + "," + y(i + 5),
-        ).join(" ");
-        let tiles = "";
-        for (let i = 0; i < 600; i++) {
-          const x = ((i * 173) % 601) / 6,
-            y0 = ((i * 73) % 599) / 6;
-          if (Math.sin(x * 0.15 + phase) + Math.cos(y0 * 0.23) < 0.6)
-            tiles +=
-              '<rect x="' +
-              x +
-              '" y="' +
-              y0 +
-              '" width="1" height="3" fill="#32463a"/>';
-        }
-        return (
-          '<div class="field" style="height:' +
-          Math.max(280, team.length * 68) +
-          'px"><svg viewBox="0 0 100 100" preserveAspectRatio="none">' +
-          tiles +
-          '<polyline points="' +
-          road +
-          '" fill="none" stroke="#958865" stroke-width="1.8"/></svg><strong>' +
-          maps[zone][0] +
-          "</strong>" +
-          ["Ingresso", "Scorte", "Scontri", "Deposito", "Estrazione"]
-            .map(
-              (label, i) =>
-                '<span style="left:' +
-                (9 + i * 20) +
-                "%;top:" +
-                (y(9 + i * 20) - 16) +
-                "%;color:" +
-                ["#ccc", "#ffd887", "#ff7766", "#ffd887", "#91fdb1"][i] +
-                '">' +
-                label +
-                "</span>",
-            )
-            .join("") +
-          team
-            .map(
-              (u, k) =>
-                '<button class="marker" id="pin' +
-                u.uid +
-                '" style="--lane:' +
-                k +
-                ";--count:" +
-                team.length +
-                '" onclick="mapContact(' +
-                s.team.indexOf(u) +
-                ')">' +
-                name(u) +
-                "</button>",
-            )
-            .join("") +
-          "</div>"
-        );
-      })
-      .join("") +
-    "<p>Tracciato stimato · Seleziona uno scav per seguire il raid. Arancione indica una richiesta radio.</p></div>"
-  );
+function mapView(){
+ const active=s.team.filter(u=>u.end||u.missing)
+ const dispatch=s.dispatch?item(s.dispatch,btn("Ricevuto","s.dispatch=null;save();draw()")):""
+ if(!active.length)return dispatch
+ const groups=new Map()
+ for(const u of active){
+   const key=u.missing?"lost"+u.uid:u.party||"solo"+u.uid
+   if(!groups.has(key))groups.set(key,[])
+   groups.get(key).push(u)
+ }
+ return dispatch+'<details open id="field"><summary>Sala operativa · '+groups.size+' operazioni</summary>'+
+ [...groups.values()].map(team=>{
+   const lead=team[0],z=lead.zone
+   const op=lead.missing?"Disperso":jobs[lead.job]?.[1]||(lead.target?"Recupero":"Raid libero")
+   return `<section class="ops"><header>${op} · ${maps[z][0]}</header>
+   <div class="terrain"><img src="${assets["m"+z]}" alt=""><canvas class="atmosphere" width="600" height="156" data-zone="${z}"></canvas>`+
+   team.map((u,k)=>`<button class="marker" id="pin${u.uid}" style="--lane:${k};--count:${team.length}" onclick="mapContact(${s.team.indexOf(u)})"><img src="${assets["p"+(u.id%4)]}" alt="">${name(u)}</button>`).join("")+'</div>'+
+   team.map(u=>`<div class="oprow"><b>${name(u)}</b><span id="status${u.uid}"></span></div>`).join("")+'</section>'
+ }).join("")+'<small>Posizioni stimate · Tocca uno scav per aprire il contatto. Il bollettino UNTAR arriva alle 08:00 del giorno successivo, ora locale.</small></details>'
+}
+function opStatus(u,pending){
+ const el=document.getElementById("status"+u.uid)
+ if(!el)return
+ const i=s.team.indexOf(u)
+ const remaining=Math.ceil(((u.evac||u.end||u.bulletin)-Date.now())/1000)
+ const clock=Math.floor(remaining/60)+":"+String(remaining%60).padStart(2,"0")
+ const label=u.missing?(u.signalLost?"Contatto perso":"Mancato rientro")+" · "+(u.rescuer?"Ricerca · "+u.rescuer+(u.evac?" "+clock:""):"Recupero · UNTAR "+new Date(u.bulletin).toLocaleDateString("it-IT")+" 08:00"):u.verdict==="kia"?"KIA · "+(u.history.at(-1)||"Rapporto"):u.verdict?"Rientrato · Rapporto":(pending?"Rispondi":u.radio||u.linked?"In linea":"Autonomo")+" · "+clock
+ el.innerHTML=btn(label,"mapContact("+i+")",pending?"calling":"outline",!!(u.missing&&u.rescuer))
+ const pin=document.getElementById("pin"+u.uid)
+ pin.classList.toggle("unknown",!!(u.missing||u.verdict==="kia"))
 }
 function mapContact(i) {
   const u = s.team[i];
+  if(u.missing)return u.rescuer?undefined:rescue(i);
   if (u.end <= Date.now()) return report(i);
   if (u.radio||u.linked) return channel(i);
   pop(
@@ -2320,13 +2376,14 @@ function movePin(u, pending) {
         0,
         1,
       );
-  el.style.left = clamp(x, 10, 90) + "%";
+
   const lane = Number(el.style.getPropertyValue("--lane")),
     count = Number(el.style.getPropertyValue("--count"));
+  el.style.left=(count>2?18+64*(lane%3)/2:clamp(u.missing?50:x,18,82))+"%"
   el.style.top =
-    (count > 3
-      ? 12 + (lane * 78) / (count - 1)
-      : 49 + 21 * Math.sin((x + u.zone * 29) / 14) + lane * 12) + "%";
+    (count > 2
+      ? 18+Math.floor(lane/3)*31
+      : u.missing?50: count===2?29+lane*42:50) + "%";
   el.classList.toggle("calling", !!pending);
   el.title = pending
     ? "Richiesta radio"
@@ -2767,13 +2824,17 @@ function sky() {
     " a " +
     maps[w.zone][0] +
     " · " +
-    w.boss +
-    " avvistato a " +
+    "Boss · "+w.boss +
+    " — " +
     maps[(w.time + 1) % 4][0] +
     " · " +
     Math.ceil((900000 - (Date.now() % 900000)) / 60000) +
-    " min</div>"
+    " min al cambio · "+btn("Info boss","bossInfo()","outline")+"</div>"
   );
+}
+function bossInfo(){
+ const w=world()
+ pop("Boss · "+w.boss,"<p>Avvistamento a "+maps[(w.time+1)%4][0]+". È un nemico speciale della zona. In un raid libero con radio puoi scegliere se affrontarlo, aggirarlo o rubare il registro.</p><p>Se lo affronti e completi il raid senza estrazione anticipata, ottieni "+goods[225]+" e una vittoria per Controllo della valle.</p>")
 }
 function worldCall(u) {
   if (!u.world || u.history.length) return;
@@ -3224,58 +3285,13 @@ function service(u, ok, found) {
   );
   u.diary.length = Math.min(30, u.diary.length);
 }
-function pixel(j) {
-  const color = colors[grade[j]];
-  const patterns = [
-    "111111/111111/011110",
-    "001100/111111/011100",
-    "000110/111111/001100",
-    "110011/111111/111111",
-    "101101/111111/110011",
-    "010010/111111/011110",
-    "101001/011110/110011",
-    "110111/010010/111111",
-    "011110/110011/011110",
-    "100000/111110/111110",
-    "011110/110011/111111",
-    "011110/111111/111111",
-    "010101/010101/010101",
-    "110011/111111/110011",
-    "000011/111111/000011",
-    "111110/001100/001100",
-    "011110/111111/011110",
-  ];
-  const rows = (patterns[j] || patterns[(j - 17) % 16]).split("/");
-  let svg = "";
-  rows.forEach((row, y) =>
-    [...row].forEach((v, x) => {
-      if (v === "1")
-        svg +=
-          '<rect x="' +
-          (x * 5 + 5) +
-          '" y="' +
-          (y * 5 + 5) +
-          '" width="5" height="5" opacity="' +
-          (0.6 + ((x + y + j) % 4) * 0.13) +
-          '"/>';
-    }),
-  );
-  if (j >= 17)
-    for (let bit = 0; bit < 4; bit++)
-      if (((j - 17) >> 4) & (1 << bit))
-        svg +=
-          '<rect x="' +
-          (10 + 5 * bit) +
-          '" y="21" width="3" height="2" fill="#fcda9d"/>';
-  return (
-    '<svg class="sprite" viewBox="0 0 40 26" fill="' +
-    color +
-    '">' +
-    svg +
-    '<path stroke="#181817" stroke-width="2" d="M10 13h20"/><rect x="' +
-    (10 + (j % 16)) +
-    '" y="12" width="4" height="2" fill="#ffb965"/></svg>'
-  );
+function tileArt(index,label){
+ const x=index%7*100/6,y=Math.floor(index/7)*20
+ return `<span class="tileArt" role="img" aria-label="${label}" style="background-position:${x}% ${y}%"></span>`
+}
+function pixel(j){
+ const material=j<17?"":`<small class="material">${materials[Math.floor((j-17)/16)]}</small>`
+ return '<div class="sprite">'+tileArt(j<17?j:17+(j-17)%16,goods[j])+material+'</div>'
 }
 let dealer = 0;
 const dealerName = ["Bruno", "Mira", "Nadir"];
@@ -3353,37 +3369,7 @@ function fuelUp() {
   s.fuel += 6;
   done();
 }
-function roomArt(i) {
-  const accent = [
-    "#d99b55",
-    "#8eb9a3",
-    "#b2a399",
-    "#d06641",
-    "#6095b7",
-    "#c17b48",
-    "#b48a51",
-    "#73b491",
-    "#bfaa84",
-  ][i];
-  const props = [
-    "M7 25h34v5H7zm0 12h34v5H7zM51 18h16v26H51z",
-    "M8 32h40v9H8zM53 15h17v24H53zM23 13h4v13h-4zM18 18h14v4H18z",
-    "M7 29h64v5H7zM12 16h26v3H12zm9 3h4v5h-4zM48 13h15v14H48z",
-    "M12 23h46v18H12zM24 13h13v9H24zM60 14h6v27h-6z",
-    "M9 13h33v17H9zM50 16h18v13H50zM6 33h65v3H6z",
-    "M6 17h17v25H6zM28 31h42v5H28zM34 22h12v8H34z",
-    "M7 27h19v16H7zM53 11h3v27h-3zM47 16h15v12H47z",
-    "M10 27h51v12H10zM15 12h3v16h-3zM52 15h2v13h-2z",
-    "M10 15h15v18H10zM32 15h15v18H32zM54 15h15v18H54z",
-  ];
-  return (
-    '<svg viewBox="0 0 80 48" shape-rendering="crispEdges"><path fill="#302d2b" d="M0 0h80v48H0z"/><path stroke="#191919" stroke-width="4" d="M0 2h80M0 46h80M2 0v48M78 0v48"/><path fill="' +
-    accent +
-    '" d="' +
-    props[i] +
-    '"/><path stroke="#0f1215" d="M10 26h56M10 39h55"/><path stroke="#ffe0a6" stroke-width="2" d="M33 5h14"/><path fill="#ffdc8a15" d="M32 6h16l24 36H8z"/></svg>'
-  );
-}
+function roomArt(i){return tileArt(33+i,rooms[i])}
 function bunker() {
   return (
     '<div class="bunker">' +
@@ -3565,11 +3551,12 @@ if(typeof requestAnimationFrame==='function'){
    requestAnimationFrame(animateMaps)
    if(now-last<50)return
    last=now
-   const canvas=document.querySelector('.atmosphere')
-   if(!canvas||canvas.getBoundingClientRect().bottom<0)return
-   if(reduced.matches&&previous===canvas)return
+   for(const canvas of document.querySelectorAll('.atmosphere')){
+   if(canvas.getBoundingClientRect().bottom<0||!canvas.offsetWidth)continue
+   if(reduced.matches&&canvas.dataset.still)continue
    panorama(canvas.getContext('2d'),Number(canvas.dataset.zone),reduced.matches?7:now/1000)
-   previous=reduced.matches?canvas:null
+   canvas.dataset.still=reduced.matches?"1":""
+   }
  }
  requestAnimationFrame(animateMaps)
 }</script>
