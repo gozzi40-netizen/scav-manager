@@ -1,3 +1,5 @@
+import * as fx from "../audio/effects.js";
+import { pace, hear, investigate } from "../gameplay/combat.js";
 import * as T from "../vendor/three.module.min.js";
 import { buildWorld } from "../world/depot.js";
 import { weapon, guard } from "../models/actors.js";
@@ -47,6 +49,37 @@ function box(x, y, z, w, h, d, m, solid = true) {
 const environment = buildWorld({ scene, box });
 const gun = weapon();
 camera.add(gun);
+const torch = new T.SpotLight(0xffefd5, 0, 23, 0.32, 0.55, 1.35);
+torch.position.set(0, 0.15, -0.65);
+torch.target.position.set(0, 0, -12);
+const flash = new T.PointLight(0xffa143, 0, 5);
+flash.position.set(0.1, 0.04, -1);
+camera.add(torch, torch.target, flash);
+let aiming = false,
+  crouched = false,
+  sprint = false,
+  ads = 0,
+  recoil = 0,
+  steps = 0,
+  breath = 0,
+  muted = false;
+const stamina = { energy: 100, exhausted: false };
+function toggle(id) {
+  if (id === "sound") {
+    muted = !muted;
+    fx.mute(muted);
+  } else if (!playing) return;
+  else if (id === "aim") aiming = !aiming;
+  else if (id === "low") crouched = !crouched;
+  else if (id === "run") sprint = !sprint;
+  else if (id === "lamp") {
+    torch.intensity = torch.intensity ? 0 : 115;
+    fx.click();
+  }
+}
+for (const id of ["low", "run", "aim", "lamp", "sound"])
+  $("#" + id).onclick = () => toggle(id);
+
 const guards = patrols.map(([x, z]) => {
   const model = guard();
   scene.add(model);
@@ -102,12 +135,23 @@ function end(win) {
   $("#play").textContent = "RIPROVA";
 }
 function reload() {
-  if (playing && ammo < 24 && reserve && !reloading) reloading = 1.35;
+  if (playing && ammo < 24 && reserve && !reloading) {
+    reloading = 1.35;
+    fx.click();
+  }
 }
 function shoot() {
   if (!playing || reloading || kick > 0.06) return;
   if (!ammo) return reload();
   ammo--;
+  fx.shot();
+  hear(guards, pos, t);
+  const impulse = (1 - 0.48 * ads) * (crouched ? 0.7 : 1) * (1 + recoil * 6);
+  const lift = Math.min(1.35 - camera.rotation.x, impulse * 0.038);
+  camera.updateMatrixWorld();
+  camera.rotation.x += lift;
+  recoil += lift;
+  camera.rotation.y += (Math.random() - 0.5) * 0.021 * impulse;
   kick = 0.15;
   ray.setFromCamera({ x: 0, y: 0 }, camera);
   const hit = ray.intersectObjects(
@@ -124,6 +168,8 @@ function shoot() {
   }
 }
 function look(dx, dy) {
+  dx *= 1 - ads * 0.5;
+  dy *= 1 - ads * 0.5;
   camera.rotation.y -= dx * 0.003;
   camera.rotation.x = T.MathUtils.clamp(
     camera.rotation.x - dy * 0.003,
@@ -132,13 +178,19 @@ function look(dx, dy) {
   );
 }
 onkeydown = (e) => {
+  if (!playing || e.repeat) return;
   keys[e.code] = 1;
+  const id = { KeyC: "low", KeyF: "lamp", KeyM: "sound" }[e.code];
+  if (id) toggle(id);
+  if (e.code === "Escape") onblur();
   if (e.code === "KeyR") reload();
 };
 onkeyup = (e) => (keys[e.code] = 0);
 onblur = () => {
   for (const k in keys) keys[k] = 0;
   stick = [0, 0];
+  aiming = sprint = false;
+  touches.clear();
   if (playing) {
     playing = false;
     menu.hidden = false;
@@ -149,7 +201,12 @@ onmousemove = (e) => {
   if (playing && (document.pointerLockElement || e.buttons))
     look(e.movementX, e.movementY);
 };
+canvas.oncontextmenu = (e) => e.preventDefault();
+onmouseup = (e) => {
+  if (e.button === 2) aiming = false;
+};
 canvas.onmousedown = (e) => {
+  if (e.button === 2 && playing) aiming = true;
   if (!e.button && !e.sourceCapabilities?.firesTouchEvents) shoot();
 };
 $("#fire").onpointerdown = shoot;
@@ -182,6 +239,8 @@ $("#play").disabled = false;
 $("#play").textContent = "ENTRA IN RAID";
 $("#play").onclick = () => {
   if (over) return location.reload();
+  fx.enable();
+  fx.mute(muted);
   menu.hidden = true;
   playing = true;
   if (matchMedia("(pointer:fine)").matches)
@@ -195,12 +254,46 @@ function update(dt) {
   const yaw = camera.rotation.y;
   const x = stick[0] + +!!keys.KeyD - +!!keys.KeyA,
     z = stick[1] + +!!keys.KeyS - +!!keys.KeyW;
-  const speed =
-    (dt * (keys.ShiftLeft ? 6 : 3.5)) / Math.max(1, Math.hypot(x, z));
+  const move = Math.hypot(x, z),
+    aim = aiming && !reloading;
+  ads = T.MathUtils.damp(ads, aim ? 1 : 0, 17, dt);
+  camera.fov = 72 - ads * 24;
+  camera.updateProjectionMatrix();
+  const recovery = recoil * (1 - Math.exp(-7 * dt));
+  camera.rotation.x = Math.max(-1.35, camera.rotation.x - recovery);
+  recoil -= recovery;
+  const stride = pace(
+    stamina,
+    dt,
+    move > 0.05,
+    keys.ShiftLeft || keys.ShiftRight || sprint,
+    crouched,
+    aim,
+  );
+  const speed = (dt * stride) / Math.max(1, move);
+  const oldX = pos.x,
+    oldZ = pos.z;
   const dx = (Math.cos(yaw) * x + Math.sin(yaw) * z) * speed,
     dz = (Math.cos(yaw) * z - Math.sin(yaw) * x) * speed;
   if (!blocked(walls, pos.x + dx, pos.z)) pos.x += dx;
   if (!blocked(walls, pos.x, pos.z + dz)) pos.z += dz;
+  const moved = Math.hypot(pos.x - oldX, pos.z - oldZ);
+  steps += moved;
+  if (steps > 1.55) {
+    steps -= 1.55;
+    fx.step(stride / 4);
+  }
+  pos.y = T.MathUtils.damp(
+    pos.y,
+    (crouched ? 1.06 : 1.65) + Math.sin(steps * 4) * 0.032 * (1 - ads),
+    15,
+    dt,
+  );
+  if (stamina.energy < 40 && t >= breath) {
+    fx.breathe();
+    breath = t + 1.65;
+  }
+  if (reloading > 0.5 && reloading - dt <= 0.5) fx.click();
   if (reloading && (reloading = Math.max(0, reloading - dt)) === 0) {
     const n = Math.min(24 - ammo, reserve);
     ammo += n;
@@ -210,20 +303,22 @@ function update(dt) {
   if (!kick) $("#dot").style.background = "white";
   for (const g of guards) {
     const p = g.model.position;
-    const nx = g.x + Math.sin(t) * 1.8;
-    if (!blocked(walls, nx, g.z)) p.x = nx;
-    g.model.lookAt(pos.x, 0, pos.z);
+    investigate(g, t, dt, (x, z) => blocked(walls, x, z));
+    const focus = t < g.until ? g.last : pos;
+    g.model.lookAt(focus.x, 0, focus.z);
     const origin = p.clone();
     origin.y = 1.45;
     const distance = origin.distanceTo(pos);
     ray.set(origin, pos.clone().sub(origin).normalize());
     if (
-      distance < 13 &&
+      distance <
+        (torch.intensity ? 16 : t < g.until ? 14 : crouched ? 9 : 13) &&
       !(ray.intersectObjects(solids, false)[0]?.distance < distance)
     ) {
       if ((g.cool -= dt) <= 0) {
         g.cool = 2.3;
         hp -= 10;
+        fx.shot(0.42);
         $("#hud").animate(
           [{ background: "#f323" }, { background: "transparent" }],
           400,
@@ -243,19 +338,43 @@ function update(dt) {
       Math.ceil(distance) +
       " m  " +
       "↑↗→↘↓↙←↖"[((Math.round((angle * 4) / Math.PI) % 8) + 8) % 8];
-  $("#status").textContent =
-    "♥ " + hp + "   /   " + (reloading ? "RICARICA" : ammo + " | " + reserve);
+  $("#health").textContent = "+ " + hp;
+  $("#energy").value = stamina.energy;
+  $("#ammo").textContent = reloading ? "RICARICA" : ammo + " / " + reserve;
+  $("#mode").textContent = [
+    crouched ? "BASSO" : stride === 6 ? "CORSA" : "",
+    torch.intensity ? "LUCE" : "",
+    muted ? "MUTO" : "",
+    guards.some((g) => g.until > t) ? "ALLERTA" : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  for (const [id, value] of Object.entries({
+    run: sprint,
+    aim: aiming,
+    low: crouched,
+    lamp: !!torch.intensity,
+    sound: muted,
+  }))
+    $("#" + id).setAttribute("aria-pressed", value);
 }
 const clock = new T.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(0.08, clock.getDelta());
   if (playing) update(dt);
+  const drop = Math.sin((Math.PI * reloading) / 1.35);
+  const sway = (1 - ads) * Math.sin(t * 3) * 0.003;
   gun.position.set(
-    0.16,
-    -0.16 + Math.sin(t * 7) * 0.006 - reloading * 0.12,
-    -0.38 + kick * 0.35,
+    (0.16 + sway) * (1 - ads),
+    -0.16 + 0.056 * ads + sway - drop * 0.15,
+    -0.38 + kick * 0.35 + drop * 0.06,
   );
-  gun.rotation.set(kick, 0.16, 0);
+  gun.rotation.set(
+    kick + drop * 0.48,
+    0.16 * (1 - ads) + drop * 0.38,
+    drop * 0.87,
+  );
+  flash.intensity = kick > 0.105 ? 9 : 0;
   environment?.(clock.elapsedTime, dt);
   for (let i = 1; i < drops.length; i += 3)
     if ((drops[i] -= dt * 7) < 0) drops[i] = 12;

@@ -4,3 +4,8 @@
 Codex ha preparato runtime Three.js locale, layout provvisorio, input, collisioni, combattimento base, pioggia, pattuglie, raccolta dossier e due estrazioni. Test automatici per percorribilità e permanenza nella zona. Il gestionale continua a funzionare separatamente.
 
 **Consegna aperta** — Claude A1, magazzino e piazzale. Leggere CLAUDE.md e compilare fps/ARTLOG.md. Codex integra dopo revisione della PR.
+
+## S02 · Combattimento
+Mira, rinculo con recupero, ricarica animata, postura, torcia, stamina e HUD. Effetti Web Audio locali. Gli spari allertano per 7 secondi le sentinelle entro 25 m. La luce aumenta il raggio visivo delle guardie, la postura bassa lo riduce a torcia spenta fuori allerta. La ricerca usa l’ultima posizione udita con collisioni semplici. Non aggira ostacoli complessi.
+
+Verificati quattro test Node e un ciclo sparo/ricarica in Chromium con mouse e touch emulato. A1 resta aperta. Per A3 mantenere il mirino a circa 0,10 m sopra il pivot e concordare eventuali variazioni con Codex.

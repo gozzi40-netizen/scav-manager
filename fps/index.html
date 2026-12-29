@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="it">
+  <link rel="icon" href="data:," />
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width,initial-scale=1"
@@ -110,25 +111,109 @@
         bottom: 2%;
       }
     }
+
+    #status {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      letter-spacing: 1px;
+    }
+    #health {
+      color: #c8f299;
+    }
+    #ammo {
+      font-size: 19px;
+    }
+    #energy {
+      width: 80px;
+      height: 7px;
+      accent-color: #c8f299;
+    }
+    #mode {
+      position: absolute;
+      top: 6%;
+      right: 4%;
+      color: #ffc978;
+      font-size: 12px;
+    }
+    #dot {
+      transform: translate(-50%, -50%);
+    }
+    #touch button[aria-pressed="true"] {
+      color: #111;
+      background: #ffc978;
+    }
+    #touch {
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      max-width: 268px;
+      bottom: 15%;
+    }
+    #touch button {
+      padding: 9px;
+      font-size: 12px;
+      border-radius: 6px;
+      min-height: 44px;
+    }
+    #touch #fire {
+      background: #873929cc;
+    }
+    body:has(section:not([hidden])) :is(#hud, #touch) {
+      display: none;
+    }
+    section {
+      overflow: auto;
+      align-content: safe center;
+    }
+    @media (max-width: 580px) {
+      #mode {
+        top: 12%;
+      }
+      #touch {
+        max-width: 175px;
+      }
+    }
+    @media (max-height: 500px) {
+      section {
+        padding: 3%;
+        font-size: 13px;
+      }
+      h1 {
+        font-size: 40px;
+        margin: 6px 0;
+      }
+      p {
+        margin: 5px 0;
+      }
+    }
   </style>
   <canvas></canvas>
   <div id="hud">
     <div id="target"></div>
     <div id="dot"></div>
-    <div id="status"></div>
+    <div id="mode"></div>
+    <div id="status">
+      <span id="health"></span
+      ><progress id="energy" max="100" aria-label="Stamina"></progress
+      ><span id="ammo"></span>
+    </div>
   </div>
   <div id="touch">
-    <button id="reload">R</button><button id="fire">FUOCO</button>
+    <button id="run">CORRI</button><button id="low">BASSO</button
+    ><button id="lamp">LUCE</button><button id="sound">MUTO</button
+    ><button id="aim">MIRA</button><button id="reload">R</button
+    ><button id="fire">FUOCO</button>
   </div>
   <section id="menu">
-    <small>SCAV MANAGER　 /　 FPS 01</small>
+    <small>SCAV MANAGER　 /　 FPS 02</small>
     <h1>INTO THE<br />ZONE</h1>
     <p id="brief">
       Deposito 17 · Recupera il dossier arancione nel magazzino a sinistra.
       Raggiungi un segnale verde e resisti 10 secondi.
     </p>
     <p>
-      WASD · Shift · Mouse · Clic · R<br />Touch · Muovi a sinistra e guarda a
+      WASD · Shift corsa · C accovacciati · F torcia<br />Destro mira · Sinistro
+      fuoco · R ricarica · M audio<br />Touch · Muovi a sinistra e guarda a
       destra
     </p>
     <button id="play" disabled>CARICAMENTO</button>

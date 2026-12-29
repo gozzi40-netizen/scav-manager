@@ -4,12 +4,12 @@
 
 **Claude Desktop / Code** — Inizia da [CLAUDE.md](CLAUDE.md). La prima consegna è la grafica del magazzino. Il ramo di lavoro è `claude/deposito-17`, la base per le PR è `main`.
 
-## Sessione 1 · ricognizione giocabile
+## Sessione 2 · combattimento
 Nel magazzino a sinistra cerca il dossier arancione. Avvicinati per raccoglierlo. La freccia indica la direzione relativa del bersaglio, anche attraverso i muri. Raggiungi una delle due luci verdi e resta nel raggio di due metri per dieci secondi. Le tre sentinelle pattugliano e fanno danno a vista.
 
-- Desktop — WASD, Shift sinistro per correre, mouse, clic sinistro, R per ricaricare. Esc rilascia il mouse. Se il puntatore non si blocca, trascina per guardare.
-- Touch sperimentale — trascina sulla metà sinistra per camminare, a destra per guardare. Usa i tasti Fuoco e R. Consigliato in orizzontale.
-- Prototipo indipendente, con modelli provvisori. Nessun accesso ai salvataggi del gestionale. Mancano ancora audio, inventario condiviso, compagni IA e salvataggio del raid.
+- Desktop — WASD, Shift per correre, C per accovacciarsi, F per la torcia, M per silenziare, destro tenuto per mirare, clic sinistro per sparare, R per ricaricare. Esc rilascia il mouse. Se il puntatore non si blocca, trascina per guardare.
+- Touch sperimentale — trascina sulla metà sinistra per camminare, a destra per guardare. Tocca Mira, Corri, Basso, Luce o Muto per attivare e disattivare. Fuoco spara e R ricarica. Consigliato in orizzontale.
+- Prototipo indipendente, con modelli provvisori. Nessun accesso ai salvataggi del gestionale. Audio procedurale via Web Audio. Mancano ancora inventario condiviso, compagni IA e salvataggio del raid.
 
 ## Sviluppo locale
 Dalla radice del progetto avvia `python3 -m http.server 8080 --bind 127.0.0.1` e apri http://127.0.0.1:8080/fps/ in un browser con WebGL. I moduli ES richiedono HTTP. Three.js 0.160.1 è già incluso sotto [licenza MIT](fps/vendor/LICENSE). Nessuna CDN o installazione npm richiesta.
