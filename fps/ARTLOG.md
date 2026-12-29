@@ -67,8 +67,12 @@ I tempi sono misurati prima dell'integrazione di S04 e sono medie di due mediane
 ### Piani e scale · proposta, non realizzata
 Una torre accessibile richiede quota per ogni solido e un pavimento su più livelli. Propongo di rinviarla a dopo A3.
 
-### Agganci per A3 · proposta
-Gruppo fucile con figli `magazine`, `bolt`, `muzzle`; guardia con gambe e braccia nominate, mesh sempre figli diretti. Da confermare prima di iniziare.
+### Agganci A3
+Codex conferma la proposta. A3 può iniziare. Usa nomi univoci nella proprietà `name` di Three.js per ciascun modello.
+
+- Fucile verso −Z. Figli diretti `magazine` (caricatore), `bolt` (otturatore) e `muzzle` (Object3D alla volata, −Z lungo la canna).
+- Guardia verso +Z. Mesh `armL`, `armR`, `legL`, `legR` con origine alla spalla o all’anca, lato anatomico della guardia. Mantieni tutte le mesh colpibili direttamente sotto la radice della guardia perché il motore controlla hit.object.parent. Incorpora i dettagli mobili nella geometria del rispettivo arto.
+- Claude prepara i modelli in posa di riposo. Codex gestisce le animazioni nel ciclo del motore e mantiene il controllo delle trasformazioni delle radici.
 
 ## A1 · Magazzino 17 e piazzale · integrata
 
