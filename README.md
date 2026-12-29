@@ -4,7 +4,7 @@
 
 **Claude Desktop / Code** — Inizia da [CLAUDE.md](CLAUDE.md). La consegna attuale è A2, esterni e nuovi edifici. Il ramo di lavoro è `claude/a2-deposito-17`, la base per le PR è `main`.
 
-## Sessione 3 · sopravvivenza
+## Sessione 4 · equipaggiamento
 Nel magazzino a sinistra cerca il dossier arancione. Avvicinati per raccoglierlo. La freccia indica la direzione relativa del bersaglio, anche attraverso i muri. Raggiungi una delle due luci verdi e resta nel raggio di due metri per dieci secondi. Le tre sentinelle pattugliano e fanno danno a vista.
 
 - Desktop — WASD, Shift per correre, C per accovacciarsi, F per la torcia, M per silenziare, destro tenuto per mirare, clic sinistro per sparare, R per ricaricare. Esc rilascia il mouse. Se il puntatore non si blocca, trascina per guardare.
@@ -18,3 +18,8 @@ Con Node 20 o successivo esegui `cd fps && node --test tests/*.test.js`. [CODEX.
 
 ## Sopravvivenza
 Ogni terzo impatto causa emorragia (0,8 punti vita al secondo). Parti con due bende e un kit. B ferma il sanguinamento in 1,6 secondi. H usa il kit in 2,5 secondi, ferma il sanguinamento e restituisce fino a 35 punti vita. Mentre ti curi puoi muoverti lentamente ma non sparare. Avvicinati entro due metri alle sacche arancioni e premi E per recuperare munizioni e scorte mediche. Su touch usa Benda, Kit e Saccheggia. Gli oggetti valgono solo per il raid corrente.
+
+## Zaino e recupero
+I apre lo zaino. E apre il contenitore più vicino entro due metri, se visibile. Su touch usa Zaino e Saccheggia. L’interfaccia mette in pausa il raid. Le casse turchesi contengono scorte e oggetti di valore, le sacche arancioni appartengono alle guardie. La prima cassa è a sinistra dello spawn. Con Posa trasferisci un oggetto nel contenitore aperto o lo lasci a terra. Riprendi chiude il pannello.
+
+Capacità 10 kg, rallentamento graduale oltre 6,5 kg. Le munizioni nel caricatore e il dossier protetto non pesano nello zaino. Il valore finale conteggia i materiali recuperati, senza accrediti al gestionale.

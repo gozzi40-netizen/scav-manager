@@ -244,6 +244,109 @@
         top: 48%;
       }
     }
+
+    #carry {
+      font-size: 12px;
+      color: #ffca81;
+    }
+    #pack {
+      width: min(760px, 96vw);
+      max-height: 94dvh;
+      padding: 14px;
+      background: #141c19;
+      border: 1px solid #576258;
+      color: #f2eedc;
+      touch-action: pan-y;
+    }
+    #pack::backdrop {
+      background: #070c10d9;
+    }
+    #pack header,
+    #pack main,
+    #pack footer {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    #pack header {
+      position: sticky;
+      top: -14px;
+      background: #141c19;
+      padding: 8px 0;
+      z-index: 1;
+    }
+    #pack main {
+      align-items: flex-start;
+    }
+    #pack article {
+      flex: 1;
+      min-width: 0;
+      background: #202924;
+      padding: 10px;
+      font-size: 13px;
+    }
+    #pack h2 {
+      font-size: 16px;
+      margin: 6px 0 12px;
+      color: #ffca81;
+    }
+    #pack button {
+      padding: 10px;
+      font-size: 13px;
+      touch-action: pan-y;
+    }
+    #pack article button {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      width: 100%;
+      margin: 6px 0;
+      text-align: left;
+      background: #101813;
+      color: white;
+      border: 1px solid #465048;
+    }
+    #pack article button:hover {
+      border-color: #ffca81;
+    }
+    #pack b {
+      color: #a7e6bf;
+    }
+    #pack em {
+      font: 12px monospace;
+      color: #c5cdc5;
+    }
+    #mass {
+      width: 100%;
+      accent-color: #edb46f;
+      height: 8px;
+    }
+    #pack footer {
+      margin-top: 8px;
+      font-size: 12px;
+    }
+    #pack button:disabled {
+      opacity: 0.45;
+    }
+    @media (max-width: 580px) {
+      #pack main {
+        flex-direction: column;
+      }
+      #pack article {
+        width: 100%;
+      }
+      #pack small {
+        display: none;
+      }
+      #status {
+        gap: 7px;
+      }
+      #energy {
+        width: 38px;
+      }
+    }
   </style>
   <canvas></canvas>
   <div id="hud">
@@ -254,12 +357,13 @@
     <div id="dot"></div>
     <div id="mode"></div>
     <div id="status">
-      <span id="health"></span
+      <span id="carry"></span><span id="health"></span
       ><progress id="energy" max="100" aria-label="Stamina"></progress
       ><span id="ammo"></span>
     </div>
   </div>
   <div id="touch">
+    <button id="bag">ZAINO</button>
     <button id="search" hidden>SACCHEGGIA</button
     ><button id="bandage">BENDA</button><button id="kit">KIT</button>
     <button id="run">CORRI</button><button id="low">BASSO</button
@@ -267,8 +371,27 @@
     ><button id="aim">MIRA</button><button id="reload">R</button
     ><button id="fire">FUOCO</button>
   </div>
+  <dialog id="pack" aria-label="Inventario del raid">
+    <header>
+      <span><small>RAID IN PAUSA</small><br /><span id="load"></span></span
+      ><button id="back">RIPRENDI</button>
+    </header>
+    <progress id="mass" max="10000"></progress>
+    <main>
+      <article>
+        <h2 id="origin"></h2>
+        <div id="near"></div>
+        <button id="take">Prendi tutto</button>
+      </article>
+      <article>
+        <h2>Zaino · Scav</h2>
+        <div id="mine"></div>
+      </article>
+    </main>
+    <footer id="capacity" role="status"></footer>
+  </dialog>
   <section id="menu">
-    <small>SCAV MANAGER　 /　 FPS 03</small>
+    <small>SCAV MANAGER　 /　 FPS 04</small>
     <h1>INTO THE<br />ZONE</h1>
     <p id="brief">
       Deposito 17 · Recupera il dossier arancione nel magazzino a sinistra.
@@ -276,8 +399,8 @@
     </p>
     <p>
       WASD · Shift corsa · C accovacciati · F torcia<br />Destro mira · Sinistro
-      fuoco · R ricarica · M audio<br />E saccheggia · B benda · H kit<br />Touch
-      · Muovi a sinistra e guarda a destra
+      fuoco · R ricarica · M audio<br />I zaino · E saccheggia · B benda · H
+      kit<br />Touch · Muovi a sinistra e guarda a destra
     </p>
     <button id="play" disabled>CARICAMENTO</button>
   </section>

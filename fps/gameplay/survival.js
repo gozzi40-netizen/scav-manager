@@ -7,7 +7,6 @@ export function patient() {
     bandages: 2,
     action: null,
     searched: 0,
-    rounds: 0,
   };
 }
 export function wound(s) {
@@ -31,13 +30,4 @@ export function advanceCare(s, dt) {
   s.bleed = false;
   s.action = null;
   return true;
-}
-export function collect(s, bag) {
-  if (!bag || bag.taken || s.action || !s.hp) return 0;
-  bag.taken = true;
-  s.searched++;
-  s.kits += bag.kits;
-  s.bandages += bag.bandages;
-  s.rounds += bag.rounds;
-  return bag.rounds;
 }

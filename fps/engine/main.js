@@ -1,9 +1,17 @@
 import {
+  capacity,
+  goods,
+  caches,
+  weight,
+  value,
+  mobility,
+  transfer,
+} from "../gameplay/inventory.js";
+import {
   patient,
   wound,
   startCare,
   advanceCare,
-  collect,
 } from "../gameplay/survival.js";
 import { overhead } from "./cover.js";
 import * as fx from "../audio/effects.js";
@@ -132,7 +140,6 @@ const state = { loot: false, hold: 0 },
 let playing = false,
   over = false,
   ammo = 24,
-  reserve = 72,
   reloading = 0,
   kick = 0,
   t = 0,
@@ -140,6 +147,132 @@ let playing = false,
 const pos = camera.position;
 const body = patient(),
   bags = [];
+body.reserve = 72;
+let kills = 0,
+  source = null;
+const pack = $("#pack");
+function cache(x, z, name, items, field = false) {
+  const mesh = box(
+    x,
+    0.21,
+    z,
+    0.72,
+    0.42,
+    0.48,
+    field ? 0x344c49 : 0x53573b,
+    false,
+  );
+  const strap = new T.Mesh(
+    cube,
+    new T.MeshBasicMaterial({ color: field ? 0x83dbc7 : 0xffaf49 }),
+  );
+  strap.scale.set(0.18, 1.04, 1.04);
+  mesh.add(strap);
+  const bag = { mesh, name, items };
+  bags.push(bag);
+  return bag;
+}
+for (const [x, z, name, items] of caches) {
+  if (!blocked(walls, x, z)) cache(x, z, name, { ...items }, true);
+}
+const kg = (n) => (n / 1000).toFixed(2).replace(".", ",") + " kg";
+const rub = (n) => n.toLocaleString("it-IT") + " ₽";
+function drawPack(message = "") {
+  const grams = weight(body);
+  $("#load").textContent =
+    kg(grams) + " / " + capacity / 1000 + " kg · " + rub(value(body));
+  $("#mass").value = grams;
+  $("#capacity").textContent =
+    message ||
+    "Velocità " +
+      Math.round(100 * mobility(body)) +
+      "% · Rallenti oltre 6,5 kg";
+  $("#origin").textContent = source?.name || "A terra";
+  $("#take").disabled = !source || !weight(source.items);
+  for (const own of [false, true]) {
+    const data = own ? body : source?.items || {};
+    const area = $(own ? "#mine" : "#near");
+    area.replaceChildren();
+    if (own && state.loot) area.textContent = "▣ Dossier 17 · protetto";
+    for (const [key, [label, mass, price, tag]] of Object.entries(goods)) {
+      const count = data[key];
+      if (!count) continue;
+      const n = key === "reserve" ? Math.min(count, 12) : 1;
+      const button = document.createElement("button");
+      button.innerHTML =
+        "<small>" +
+        tag +
+        "</small><span>" +
+        label +
+        " ×" +
+        count +
+        "<br><em>" +
+        kg(mass * count) +
+        (price ? " · " + rub(price * count) : "") +
+        "</em></span><b>" +
+        (own ? "Posa" : "Prendi") +
+        (n > 1 ? " " + n : "") +
+        "</b>";
+      button.onclick = () => moveItem(key, own, n);
+      area.append(button);
+    }
+    if (!area.childNodes.length)
+      area.textContent = own ? "Zaino vuoto" : "Nessun oggetto";
+  }
+}
+function moveItem(key, own, n) {
+  if (!source) source = cache(pos.x, pos.z, "A terra", {});
+  const moved = own
+    ? transfer(body, source.items, key, n)
+    : transfer(source.items, body, key, n);
+  if (!moved) return drawPack("Capienza insufficiente · posa un oggetto");
+  fx.click();
+  drawPack();
+}
+$("#take").onclick = () => {
+  if (!source) return;
+  for (const k in goods) transfer(source.items, body, k);
+  fx.click();
+  drawPack(
+    weight(source.items)
+      ? "Spazio insufficiente per il resto"
+      : "Raccolta completata",
+  );
+};
+function openPack(bag) {
+  if (!playing) return;
+  if (body.action || reloading) return notify("Termina prima l’azione");
+  playing = false;
+  source = bag;
+  for (const key in keys) keys[key] = 0;
+  stick = [0, 0];
+  touches.clear();
+  aiming = sprint = false;
+  if (source && !source.opened) {
+    source.opened = true;
+    body.searched++;
+  }
+  document.exitPointerLock?.();
+  drawPack();
+  pack.showModal();
+}
+function closePack() {
+  if (!pack.open) return;
+  if (source && !weight(source.items)) {
+    scene.remove(source.mesh);
+    bags.splice(bags.indexOf(source), 1);
+  }
+  source = null;
+  pack.close();
+  $("#play").click();
+}
+pack.oncancel = (e) => {
+  e.preventDefault();
+  closePack();
+};
+$("#back").onclick = closePack;
+$("#bag").onclick = () => openPack(availableBag());
+
 let feedback = "",
   until = 0;
 function notify(msg) {
@@ -166,7 +299,6 @@ function availableBag() {
   let nearest,
     range = 2;
   for (const bag of bags) {
-    if (bag.taken) continue;
     const delta = bag.mesh.position.clone().sub(pos);
     const d = Math.hypot(delta.x, delta.z);
     if (d >= range) continue;
@@ -179,14 +311,9 @@ function availableBag() {
   return nearest;
 }
 function search() {
-  if (!playing || body.action) return;
-  const bag = availableBag(),
-    rounds = collect(body, bag);
-  if (!rounds) return notify("Nessuna sacca a portata");
-  reserve += rounds;
-  scene.remove(bag.mesh);
-  fx.click();
-  notify("+" + rounds + " colpi · " + (bag.kits ? "+1 kit" : "+1 benda"));
+  const bag = availableBag();
+  if (bag) openPack(bag);
+  else notify("Nessuna sacca a portata");
 }
 $("#search").onclick = search;
 $("#kit").onclick = () => care("kit");
@@ -202,15 +329,18 @@ function end(win) {
     : "Contatto perso · Deposito 17";
   $("#brief").textContent +=
     " · Guardie eliminate " +
-    bags.length +
-    " · Sacche " +
+    kills +
+    " · Contenitori aperti " +
     body.searched +
-    " · Colpi raccolti " +
-    body.rounds;
+    " · " +
+    (win ? "Valore estratto " : "Valore perso ") +
+    rub(value(body)) +
+    " · " +
+    kg(weight(body));
   $("#play").textContent = "RIPROVA";
 }
 function reload() {
-  if (playing && !body.action && ammo < 24 && reserve && !reloading) {
+  if (playing && !body.action && ammo < 24 && body.reserve && !reloading) {
     reloading = 1.35;
     fx.click();
   }
@@ -238,18 +368,12 @@ function shoot() {
     $("#dot").style.background = "orange";
     if (--g.hp === 0) {
       const { x, z } = g.model.position;
-      const mesh = box(x, 0.21, z, 0.65, 0.42, 0.42, 0x53573b, false);
-      const stripe = new T.Mesh(
-        cube,
-        new T.MeshBasicMaterial({ color: 0xffaf49 }),
-      );
-      stripe.scale.set(0.18, 1.04, 1.04);
-      mesh.add(stripe);
-      bags.push({
-        mesh,
-        rounds: 12,
-        kits: +(bags.length === 1),
-        bandages: +(bags.length !== 1),
+      kills++;
+      cache(x, z, "Sacca della guardia " + kills, {
+        reserve: 12,
+        kits: +(kills === 2),
+        bandages: +(kills !== 2),
+        [kills === 1 ? "chip" : kills === 2 ? "optic" : "watch"]: 1,
       });
       scene.remove(g.model);
       guards.splice(guards.indexOf(g), 1);
@@ -267,6 +391,11 @@ function look(dx, dy) {
   );
 }
 onkeydown = (e) => {
+  if (e.code === "KeyI" && !e.repeat) {
+    if (pack.open) closePack();
+    else openPack(availableBag());
+    return;
+  }
   if (!playing || e.repeat) return;
   keys[e.code] = 1;
   const id = { KeyC: "low", KeyF: "lamp", KeyM: "sound" }[e.code];
@@ -367,7 +496,8 @@ function update(dt) {
     crouched,
     aim,
   );
-  const speed = (dt * (body.action ? 1.2 : stride)) / Math.max(1, move);
+  const speed =
+    (dt * mobility(body) * (body.action ? 1.2 : stride)) / Math.max(1, move);
   const oldX = pos.x,
     oldZ = pos.z;
   const dx = (Math.cos(yaw) * x + Math.sin(yaw) * z) * speed,
@@ -392,9 +522,9 @@ function update(dt) {
   }
   if (reloading > 0.5 && reloading - dt <= 0.5) fx.click();
   if (reloading && (reloading = Math.max(0, reloading - dt)) === 0) {
-    const n = Math.min(24 - ammo, reserve);
+    const n = Math.min(24 - ammo, body.reserve);
     ammo += n;
-    reserve -= n;
+    body.reserve -= n;
   }
   kick = Math.max(0, kick - dt);
   if (!kick) $("#dot").style.background = "white";
@@ -464,8 +594,9 @@ function update(dt) {
         : "";
   $("#blood").textContent = body.bleed ? "EMORRAGIA · B / H" : "";
   $("#health").style.color = body.bleed || body.hp <= 30 ? "#ff8269" : "";
+  $("#carry").textContent = "I · " + kg(weight(body));
   $("#energy").value = stamina.energy;
-  $("#ammo").textContent = reloading ? "RICARICA" : ammo + " / " + reserve;
+  $("#ammo").textContent = reloading ? "RICARICA" : ammo + " / " + body.reserve;
   $("#mode").textContent = [
     crouched ? "BASSO" : stride === 6 ? "CORSA" : "",
     torch.intensity ? "LUCE" : "",
