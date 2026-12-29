@@ -2,14 +2,14 @@
 
 [Gioca a Deposito 17](https://gozzi40-netizen.github.io/scav-manager/fps/) · [Gestionale](https://gozzi40-netizen.github.io/scav-manager/) · [Istruzioni Claude](CLAUDE.md) · [Registro](DEVLOG.md)
 
-**Claude Desktop / Code** — Inizia da [CLAUDE.md](CLAUDE.md). La consegna attuale è A2, esterni e nuovi edifici. Il ramo di lavoro è `claude/a2-deposito-17`, la base per le PR è `main`.
+**Claude Desktop / Code** — Inizia da [CLAUDE.md](CLAUDE.md). A2 è integrata. Per A3 usa `claude/a3-deposito-17` da `origin/main`.
 
-## Sessione 4 · equipaggiamento
+## Sessione 5 · comandi touch e prestazioni
 Nel magazzino a sinistra cerca il dossier arancione. Avvicinati per raccoglierlo. La freccia indica la direzione relativa del bersaglio, anche attraverso i muri. Raggiungi una delle due luci verdi e resta nel raggio di due metri per dieci secondi. Le tre sentinelle pattugliano e fanno danno a vista.
 
 - Desktop — WASD, Shift per correre, C per accovacciarsi, F per la torcia, M per silenziare, destro tenuto per mirare, clic sinistro per sparare, R per ricaricare. Esc rilascia il mouse. Se il puntatore non si blocca, trascina per guardare.
-- Touch sperimentale — trascina sulla metà sinistra per camminare, a destra per guardare. Tocca Mira, Corri, Basso, Luce o Muto per attivare e disattivare. Fuoco spara e R ricarica. Consigliato in orizzontale.
-- Prototipo indipendente, con magazzino e piazzale A1, altri modelli provvisori. Nessun accesso ai salvataggi del gestionale. Audio procedurale via Web Audio. Mancano ancora inventario condiviso, compagni IA e salvataggio del raid.
+- Touch sperimentale — trascina sulla metà sinistra per camminare, a destra per guardare. Tocca Mira, Corri, Basso, Luce o Muto per attivare e disattivare. Trascina su Fuoco per correggere la mira mentre spari. R ricarica. Il menu salva sensibilità e qualità sul dispositivo. In automatico risoluzione e pioggia si adattano alla fluidità. Consigliato in orizzontale.
+- Prototipo indipendente, con torre, container, infermeria e officina A2. Nessun accesso ai salvataggi del gestionale. Audio procedurale via Web Audio. Mancano ancora inventario condiviso, compagni IA e salvataggio del raid.
 
 ## Sviluppo locale
 Dalla radice del progetto avvia `python3 -m http.server 8080 --bind 127.0.0.1` e apri http://127.0.0.1:8080/fps/ in un browser con WebGL. I moduli ES richiedono HTTP. Three.js 0.160.1 è già incluso sotto [licenza MIT](fps/vendor/LICENSE). Nessuna CDN o installazione npm richiesta.

@@ -3,7 +3,7 @@
   <link rel="icon" href="data:," />
   <meta charset="utf-8" /><meta
     name="viewport"
-    content="width=device-width,initial-scale=1"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
   /><title>Into the Zone • Deposito 17</title>
   <style>
     * {
@@ -347,6 +347,212 @@
         width: 38px;
       }
     }
+
+    #prefs,
+    #prefs label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    #prefs {
+      font-size: 13px;
+      margin: 6px 0 12px;
+    }
+    #prefs select,
+    #full {
+      background: #172229;
+      color: #ffe0ac;
+      border: 1px solid #879283;
+      font: inherit;
+      padding: 9px;
+    }
+    #sensitivity {
+      width: 85px;
+      accent-color: #ffc978;
+    }
+    #menu {
+      touch-action: pan-y;
+      padding-block: max(12px, env(safe-area-inset-top))
+        max(12px, env(safe-area-inset-bottom));
+    }
+    #pad {
+      position: absolute;
+      width: 98px;
+      height: 98px;
+      border-radius: 50%;
+      border: 1px solid #fff9;
+      box-shadow: inset 0 0 0 8px #fff1;
+      background: #0b141963;
+      display: grid;
+      place-items: center;
+      left: 15%;
+      top: 60%;
+      transform: translate(-50%, -50%);
+      opacity: 0.66;
+    }
+    #pad div {
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      border: 2px solid #eddaba;
+      background: #efdbb969;
+    }
+    @media (pointer: coarse) {
+      #menu p:not(#brief) {
+        font-size: 0;
+      }
+      #menu p:not(#brief):after {
+        content: "Trascina a sinistra per muoverti e a destra per guardare.";
+        font-size: 13px;
+      }
+      #touch {
+        inset: 0;
+        display: block;
+        max-width: none;
+        pointer-events: none;
+        --edge: max(12px, env(safe-area-inset-right));
+        --base: max(10px, env(safe-area-inset-bottom));
+      }
+      #touch button {
+        position: absolute;
+        pointer-events: auto;
+        font: bold 11px monospace;
+        background: #0e191dcc;
+        min-width: 44px;
+        min-height: 44px;
+        border-radius: 12px;
+        padding: 5px;
+      }
+      #touch #fire {
+        width: 78px;
+        height: 78px;
+        right: var(--edge);
+        bottom: calc(var(--base) + 56px);
+        border: 2px solid #ffbd82;
+        border-radius: 50%;
+        background: #763b29ca;
+        font-size: 15px;
+      }
+      #aim,
+      #reload,
+      #low,
+      #run {
+        bottom: var(--base);
+      }
+      #aim {
+        right: var(--edge);
+      }
+      #reload {
+        right: calc(var(--edge) + 50px);
+      }
+      #low {
+        right: calc(var(--edge) + 100px);
+      }
+      #run {
+        right: calc(var(--edge) + 150px);
+      }
+      #pause,
+      #bag,
+      #lamp,
+      #sound {
+        top: max(8px, env(safe-area-inset-top));
+      }
+      #pause {
+        right: var(--edge);
+      }
+      #bag {
+        right: calc(var(--edge) + 50px);
+      }
+      #lamp {
+        right: calc(var(--edge) + 100px);
+      }
+      #sound {
+        right: calc(var(--edge) + 150px);
+      }
+      #kit,
+      #bandage {
+        bottom: calc(var(--base) + 58px);
+      }
+      #kit {
+        right: calc(var(--edge) + 86px);
+      }
+      #bandage {
+        right: calc(var(--edge) + 136px);
+      }
+      #search {
+        right: var(--edge);
+        bottom: calc(var(--base) + 144px);
+      }
+      #mode {
+        top: max(60px, calc(env(safe-area-inset-top) + 50px));
+        right: var(--edge);
+      }
+      #status,
+      #med,
+      #target,
+      #blood {
+        left: max(10px, env(safe-area-inset-left));
+      }
+      #status {
+        bottom: var(--base);
+        gap: 8px;
+        font-size: 12px;
+      }
+      #med {
+        bottom: calc(var(--base) + 45px);
+      }
+      #energy {
+        width: 52px;
+      }
+      #target {
+        top: max(8px, env(safe-area-inset-top));
+        font-size: 12px;
+      }
+      #blood {
+        top: 29%;
+      }
+    }
+    @media (pointer: coarse) and (max-width: 530px) {
+      #pad {
+        left: 19%;
+        top: 71%;
+      }
+      #status {
+        bottom: auto;
+        top: 109px;
+      }
+      #med {
+        bottom: auto;
+        top: 153px;
+      }
+      #target {
+        top: 60px;
+      }
+      #mode {
+        top: 88px;
+        font-size: 10px;
+      }
+      #touch #fire {
+        bottom: calc(var(--base) + 104px);
+      }
+      #kit,
+      #bandage {
+        bottom: calc(var(--base) + 54px);
+      }
+      #kit {
+        right: var(--edge);
+      }
+      #bandage {
+        right: calc(var(--edge) + 50px);
+      }
+      #search {
+        bottom: calc(var(--base) + 197px);
+      }
+      #prompt {
+        top: 40%;
+      }
+    }
   </style>
   <canvas></canvas>
   <div id="hud">
@@ -363,6 +569,8 @@
     </div>
   </div>
   <div id="touch">
+    <div id="pad"><div></div></div>
+    <button id="pause" aria-label="Pausa">Ⅱ</button>
     <button id="bag">ZAINO</button>
     <button id="search" hidden>SACCHEGGIA</button
     ><button id="bandage">BENDA</button><button id="kit">KIT</button>
@@ -391,7 +599,7 @@
     <footer id="capacity" role="status"></footer>
   </dialog>
   <section id="menu">
-    <small>SCAV MANAGER　 /　 FPS 04</small>
+    <small>SCAV MANAGER　 /　 FPS 05</small>
     <h1>INTO THE<br />ZONE</h1>
     <p id="brief">
       Deposito 17 · Recupera il dossier arancione nel magazzino a sinistra.
@@ -402,6 +610,29 @@
       fuoco · R ricarica · M audio<br />I zaino · E saccheggia · B benda · H
       kit<br />Touch · Muovi a sinistra e guarda a destra
     </p>
+    <div id="prefs">
+      <label
+        >Resa
+        <select id="quality">
+          <option value="0">Auto</option>
+          <option value="192">Leggera</option>
+          <option value="256">Media</option>
+          <option value="320">PS1 alta</option>
+        </select></label
+      >
+      <label
+        >Mira
+        <input
+          type="range"
+          min="40"
+          max="180"
+          step="5"
+          value="100"
+          id="sensitivity"
+        /><output id="sense">100%</output></label
+      >
+      <button id="full">Schermo intero</button>
+    </div>
     <button id="play" disabled>CARICAMENTO</button>
   </section>
   <script type="module" src="./engine/main.js"></script>

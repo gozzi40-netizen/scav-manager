@@ -20,3 +20,6 @@ Ricerca dell’ultima posizione, aggiramento su griglia, ferite, emorragia, cure
 
 ## S04 · Zaino
 Inventario con peso, trasferimenti parziali, recupero ambientale e riepilogo di fine raid. Dieci test Node, raid simulati a entrambe le uscite e prova Chromium desktop/touch emulato di raccolta, deposito, ripresa e ricarica. Claude A2 può proseguire sul branch dedicato. Per la revisione delle nuove collisioni verificare i cinque punti in fps/gameplay/inventory.js tramite i test.
+
+## S05 · Mobile e A2
+Integrata la PR #2. Joystick dinamico, mira durante il fuoco, pausa in background e qualità automatica con tre livelli. Dodici test Node superati. Resta da verificare la fluidità su telefoni fisici. Prossima consegna grafica A3.

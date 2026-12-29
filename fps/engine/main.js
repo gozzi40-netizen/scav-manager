@@ -1,3 +1,4 @@
+import { controls, qualityStep } from "./mobile.js";
 import {
   capacity,
   goods,
@@ -38,13 +39,39 @@ scene.fog = new T.FogExp2(0x70818d, 0.037);
 scene.add(new T.HemisphereLight(0xd0e3ff, 0x514339, 1.65), camera);
 camera.rotation.order = "YXZ";
 camera.position.set(spawn[0], 1.65, spawn[1]);
+let height = 320,
+  frames = 0,
+  elapsed = 0,
+  lastDraw = -Infinity;
+const quality = $("#quality"),
+  sensitivity = $("#sensitivity");
+function settings() {
+  height = Number(quality.value) || 320;
+  frames = elapsed = 0;
+  $("#sense").textContent = sensitivity.value + "%";
+  try {
+    localStorage.setItem(
+      "fps.controls",
+      JSON.stringify([quality.value, sensitivity.value]),
+    );
+  } catch {}
+  resize();
+}
+try {
+  const [q, v] = JSON.parse(localStorage.getItem("fps.controls") || "[]");
+  if (["0", "192", "256", "320"].includes(q)) quality.value = q;
+  if (v) sensitivity.value = v;
+} catch {}
+quality.onchange = settings;
+sensitivity.oninput = () => ($("#sense").textContent = sensitivity.value + "%");
+sensitivity.onchange = settings;
 function resize() {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setSize(Math.round(320 * camera.aspect), 320, false);
+  renderer.setSize(Math.round(height * camera.aspect), height, false);
 }
 onresize = resize;
-resize();
+settings();
 const walls = [],
   solids = [],
   cube = new T.BoxGeometry();
@@ -246,7 +273,7 @@ function openPack(bag) {
   source = bag;
   for (const key in keys) keys[key] = 0;
   stick = [0, 0];
-  touches.clear();
+  resetTouch();
   aiming = sprint = false;
   if (source && !source.opened) {
     source.opened = true;
@@ -381,6 +408,9 @@ function shoot() {
   }
 }
 function look(dx, dy) {
+  const scale = +sensitivity.value / 100;
+  dx *= scale;
+  dy *= scale;
   dx *= 1 - ads * 0.5;
   dy *= 1 - ads * 0.5;
   camera.rotation.y -= dx * 0.003;
@@ -411,7 +441,7 @@ onblur = () => {
   for (const k in keys) keys[k] = 0;
   stick = [0, 0];
   aiming = sprint = false;
-  touches.clear();
+  resetTouch();
   if (playing) {
     playing = false;
     menu.hidden = false;
@@ -430,32 +460,30 @@ canvas.onmousedown = (e) => {
   if (e.button === 2 && playing) aiming = true;
   if (!e.button && !e.sourceCapabilities?.firesTouchEvents) shoot();
 };
-$("#fire").onpointerdown = shoot;
 $("#reload").onpointerdown = reload;
-const touches = new Map();
-canvas.onpointerdown = (e) => {
-  if (e.pointerType === "mouse") return;
-  canvas.setPointerCapture(e.pointerId);
-  touches.set(e.pointerId, {
-    x: e.clientX,
-    y: e.clientY,
-    left: e.clientX < innerWidth / 2,
-  });
-};
-canvas.onpointermove = (e) => {
-  const a = touches.get(e.pointerId);
-  if (!a) return;
-  if (a.left) stick = [(e.clientX - a.x) / 38, (e.clientY - a.y) / 38];
-  else {
-    look((e.clientX - a.x) * 2, (e.clientY - a.y) * 2);
-    a.x = e.clientX;
-    a.y = e.clientY;
+const resetTouch = controls(canvas, $("#fire"), {
+  move: (v) => (stick = v),
+  look,
+  shoot,
+  active: () => playing,
+});
+$("#pause").onclick = () => onblur();
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) onblur();
+});
+window.addEventListener("resize", resetTouch);
+const full = $("#full");
+full.hidden = !document.fullscreenEnabled;
+full.onclick = async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    full.textContent = "Non disponibile";
   }
 };
-canvas.onlostpointercapture = (e) => {
-  if (touches.get(e.pointerId)?.left) stick = [0, 0];
-  touches.delete(e.pointerId);
-};
+document.onfullscreenchange = () =>
+  (full.textContent = document.fullscreenElement ? "Riduci" : "Schermo intero");
 $("#play").disabled = false;
 $("#play").textContent = "ENTRA IN RAID";
 $("#play").onclick = () => {
@@ -470,6 +498,7 @@ $("#play").onclick = () => {
 document.onpointerlockchange = () => {
   if (!document.pointerLockElement && playing) onblur();
 };
+let nextHud = 0;
 function update(dt) {
   t += dt;
   if (advanceCare(body, dt)) {
@@ -570,6 +599,8 @@ function update(dt) {
   file.visible = !state.loot;
   if (won) return end(true);
   const angle = Math.atan2(goal[0] - pos.x, pos.z - goal[1]) + yaw;
+  if (t < nextHud) return;
+  nextHud = t + 0.065;
   $("#target").textContent = state.hold
     ? "ESTRAZIONE · " + Math.ceil(10 - state.hold) + " s"
     : (state.loot ? "ESTRAZIONE" : "DOSSIER") +
@@ -620,8 +651,26 @@ function update(dt) {
 }
 const clock = new T.Clock();
 renderer.setAnimationLoop(() => {
-  const dt = Math.min(0.08, clock.getDelta());
+  if (document.hidden) return;
+  const now = performance.now();
+  if (!playing && now - lastDraw < 100) return;
+  lastDraw = now;
+  const delta = clock.getDelta();
+  const dt = Math.min(0.08, delta);
+  if (playing && quality.value === "0" && delta < 1) {
+    elapsed += delta;
+    frames++;
+    if (elapsed >= 2) {
+      const next = qualityStep(height, frames / elapsed);
+      if (next !== height) {
+        height = next;
+        resize();
+      }
+      frames = elapsed = 0;
+    }
+  }
   if (playing) update(dt);
+  rain.setDrawRange(0, height === 192 ? 250 : height === 256 ? 420 : 600);
   const drop = body.action ? 1 : Math.sin((Math.PI * reloading) / 1.35);
   const sway = (1 - ads) * Math.sin(t * 3) * 0.003;
   gun.position.set(

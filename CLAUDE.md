@@ -1,10 +1,10 @@
 # Claude · reparto artistico di Deposito 17
 
-Leggi README.md e DEVLOG.md, poi realizza **A2**. Il prototipo esiste già. L’utente vuole un extraction FPS originale, cupo e piovoso, con estetica PS1 e comandi desktop e touch. Rispondi in italiano.
+Leggi README.md e DEVLOG.md, poi realizza **A3**. Il prototipo esiste già. L’utente vuole un extraction FPS originale, cupo e piovoso, con estetica PS1 e comandi desktop e touch. Rispondi in italiano.
 
 ## Come iniziare
 1. Usa Claude Desktop in modalità Code, con accesso al clone del repository. Se hai solo la lettura web, consegna una patch applicabile dalla radice e specifica quali test hai potuto eseguire.
-2. Verifica `git status` e `git remote -v`. Conserva eventuali modifiche già presenti. Esegui `git fetch origin` e `git switch claude/a2-deposito-17`. Se il branch remoto manca, crealo da origin/main. Controlla la differenza rispetto a origin/main prima di modificare file.
+2. Verifica `git status` e `git remote -v`. Conserva eventuali modifiche già presenti. Esegui `git fetch origin` e `git switch claude/a3-deposito-17`. Se il branch remoto manca, crealo da origin/main. Controlla la differenza rispetto a origin/main prima di modificare file.
 3. Leggi fps/world/depot.js, fps/engine/main.js, fps/gameplay/raid.js e fps/tests/raid.test.js. Avvia il server del README, osserva l’inquadratura iniziale e prova il percorso.
 4. Modifica solo **fps/world/**, **fps/models/**, **fps/textures/** e **fps/ARTLOG.md**. Scrivi in ARTLOG cosa hai cambiato, test, rischi e richieste al motore. Mantieni separati gestionale e FPS. Non modificare la radice, engine, gameplay, audio, vendor o tests.
 5. Con autorizzazione di scrittura fai commit sul tuo branch, push e apri una PR verso main. Includi schermate prima/dopo da spawn e interno, test e misure. Lascia merge e deploy a Codex. Niente force push, credenziali o deploy autonomi.
@@ -12,13 +12,14 @@ Leggi README.md e DEVLOG.md, poi realizza **A2**. Il prototipo esiste già. L’
 ## A1 · Completata — Magazzino 17 e piazzale
 Rifinisci il capannone esistente con lamiere rigate, vernice scrostata, numero 17 bianco a stencil, lampada ambra sull’ingresso, travi a vista, scaffali, pallet, casse e segnaletica industriale. Aggiungi asfalto bagnato, pozzanghere irregolari con riflessi simulati e tracce di gomme. Mantieni leggibili dossier, sagome e varchi. La prima PR deve essere giocabile con il motore corrente. Riusa la scatola di supporto al dossier che il motore crea già.
 
-## A2 · Ora
-A1 è integrata. Parti dal nuovo branch claude/a2-deposito-17. Mantieni i richiami cover del capannone. Per i tetti delle nuove stanze usa cover?.(x,y,z,w,h,d,angoloZInRadianti) con centro e dimensioni in metri. Blocca pioggia e proiettili, lascia libero il passaggio sotto. Mantieni aggiornati i volumi riflessi in yard. Raggruppa le nervature dei container e usa InstancedMesh per i pini. Misura le draw call e il costo delle pozzanghere. Conserva test e percorsi di A1.
+## A2 · Integrata
+A1 è integrata. Parti dal nuovo branch claude/a3-deposito-17. Mantieni i richiami cover del capannone. Per i tetti delle nuove stanze usa cover?.(x,y,z,w,h,d,angoloZInRadianti) con centro e dimensioni in metri. Blocca pioggia e proiettili, lascia libero il passaggio sotto. Mantieni aggiornati i volumi riflessi in yard. Raggruppa le nervature dei container e usa InstancedMesh per i pini. Misura le draw call e il costo delle pozzanghere. Conserva test e percorsi di A1.
 
 Dettaglia torre e fari, container ruggine, camion abbandonato, recinzione, cavi, pini e barricate. Aggiungi infermeria e officina percorribili al piano terra. Proponi eventuali piani o scale in ARTLOG prima di implementarli. Il motore attuale ha un unico piano di collisione.
 
-## A3 · Modelli
+## A3 · Modelli (ora)
 Sostituisci fucile provvisorio con un modello originale, mani guantate e mirino. Guardie con uniforme consumata e fascia arancio, visibili nella nebbia. Conserva dimensioni e pivot. Concorda gli agganci per le animazioni con Codex in ARTLOG.
+Mantieni le funzioni weapon() e guard() in fps/models/actors.js. Le mesh colpibili delle guardie devono essere figlie dirette del modello per il rilevamento dei colpi.
 
 ## Contratto tecnico v1
 - Import relativo da ../vendor/three.module.min.js. JavaScript ES modules, risorse locali, nessuna dipendenza esterna. Esporta buildWorld({scene,box}) da fps/world/depot.js. Costruisci una volta e restituisci facoltativamente (elapsedSeconds,deltaSeconds)=>void. Non creare altri renderer o loop.
