@@ -580,6 +580,8 @@ dialog:has(.folder){width:min(540px,96%);padding:14px;background:#1a211e}
 .sealed{font-size:13px;background:#fff3;box-shadow:none;border-left:3px solid #877551}
 .sealed del{background:#36342a;color:transparent}
 @media(max-width:410px){.folder{padding:11px;font-size:13px}.bio{gap:11px}.bio h3{font-size:23px}.filetabs button{font-size:12px}}
+.job .extra,dialog .extra{flex:none;padding:10px 12px;background:#ffb0560c;border-left:2px solid #d59d50;color:#edcc97;font-size:14px;line-height:1.45}
+.job small[id^=expiry]{color:#a7dab2}
 </style>
   <header><div class="bar" id="bar"></div></header>
   <main id="app"></main>
@@ -1011,28 +1013,21 @@ s.rep ??= {};
 const faction = (j) => jobs[j][0].split(" · ")[0];
 const payout = (j) => jobs[j][4] + Math.min(5, s.rep[faction(j)] || 0) * 1000;
 function board() {
+  syncOffers()
   return (
-    title("scroll-text", "Contratti") +story()+ factionPanel()+
-    '<p>Avvia il raid dalla scheda del contractor. Contano solo i rientri a tempo pieno. Apri tutti i rapporti della squadra per concludere il contratto. Ogni successo aumenta il compenso della fazione di 1.000 ₽, fino a +5.000 ₽.</p><div class="grid">' +
+    title("scroll-text", "Contratti") +
+    '<p id="offers">6 offerte · Ricambio ogni 30 minuti o alla chiusura del contratto. Le missioni avviate restano attive. Contano solo i rientri a tempo pieno. Apri tutti i rapporti per incassare.</p><div class="grid">' +
     jobs
       .map(([who, t, m, goal, c, g, ic], j) => {
         const run = s.contracts[j];
-        return `<article class="card job"><div class="tag">${icon(ic)}${who}</div><small>Reputazione ${s.rep[faction(j)] || 0}</small><h3>${t}</h3><span>${maps[m][0]} · ${maps[m][1]} min</span><p>${goal}</p><small>${relations(j)}</small><b>${money(run?.pay ?? payout(j))} + ${goods[g]}</b>${run ? '<div id="prob'+j+'">'+liveEstimate(j)+'</div>'+btn("Rapporti " + run.results.length + "/" + run.count + " · Vai ai raid", "page=0;draw()", "wide") : btn("Prepara missione", "prepare(" + j + ")", "outline wide")}</article>`;
+        return `<article class="card job"><div class="tag">${icon(ic)}${who}</div><small>Reputazione ${s.rep[faction(j)] || 0}</small><h3>${t}</h3>${run?'<small>IN CORSO</small>':'<small id="expiry'+j+'"></small>'}<span>${maps[m][0]} · ${maps[m][1]} min</span><p>${goal}</p>${bonusOrder(j)}<small>${relations(j)}</small><b>${money(run?.pay ?? payout(j))} + ${goods[g]}</b>${run ? '<div id="prob'+j+'">'+liveEstimate(j)+'</div>'+btn("Rapporti " + run.results.length + "/" + run.count + " · Vai ai raid", "page=0;draw()", "wide") : btn("Prepara missione", "prepare(" + j + ")", "outline wide")}</article>`;
       })
       .join("") +
-    "</div>"
-  );
+    "</div>"+story()+factionPanel()
+  )
 }
 function objective(j,results){
-  const a = results.filter((x) => x.alive);
-  return [
-    a.reduce((n, x) => n + x.items, 0) >= 2,
-    a.filter((x) => x.armed).length >= 2,
-    a.some((x) => x.radio && x.order),
-    a.some((x) => x.armor),
-    a.length >= 2 && a.some((x) => x.radio),
-    a.some((x) => x.items >= 6),
-  ][j];
+  return rules[jobs[j][7]][1](results.filter(x=>x.alive),results)
 }
 function spareRadios(){
   return s.bag[9]-[...radios].filter(i=>s.team[i].g[2]!==9).length
@@ -1065,7 +1060,7 @@ function forecast(j,team,known=[],raw=false){
 }
 function estimateNote(j){
  return '<p>Stima con rischio e bottino attuali. Le prossime scelte possono cambiarla.'+
- (j===2?' Si presume che tu risponda agli operatori radio prima dell’ultima scadenza.':'')+'</p>'
+ ([2,15].includes(jobs[j][7])?' Si presume che tu risponda agli operatori radio prima dell’ultima scadenza.':'')+'</p>'
 }
 function planEstimate(points){
  if(mission<0||!eligible())return ''
@@ -1088,25 +1083,28 @@ function settle(u, ok, found) {
     armor: u.g[1] >= 0,
     radio: u.radio,
     order: u.history.some((x) => x.startsWith("Ordine")),
-    items: found.length,
+    items: found.length,extra:!!u.didExtra,
   });
   const label = jobs[j][1] + " · ";
   if (run.results.length < run.count)
     return label + "Rapporti " + run.results.length + "/" + run.count;
   const won=objective(j,run.results);
   delete s.contracts[j];
-  if (!won) return label + "Missione fallita";
+  const extra=won&&run.results.some(r=>r.alive&&r.extra)?3000:0
+  nextOffer(j)
+  if (!won){syncOffers();return label+"Missione fallita · Nuovo incarico disponibile"}
   const g = jobs[j][5],
     f = faction(j);
   const side=sides[j]
   s.standing[side]+=2;s.standing[rival[side]]--
-  stats().missions++;s.cash += run.pay;
+  stats().missions++;s.cash += run.pay+extra;
   s.bag[g]++;
   s.rep[f] = (s.rep[f] || 0) + 1;
+  syncOffers()
   return (
     label +
     relations(j)+" · Completata · +" +
-    money(run.pay) +
+    money(run.pay) +(extra?" + 3.000 ₽ extra":"")+
     " · " +
     goods[g] +
     " · Reputazione " +
@@ -1175,10 +1173,7 @@ function eligible() {
     team.length <= 3 &&
     team.every(available) &&
     !s.contracts[mission] &&
-    (mission !== 1 || team.filter((u) => u.g[0] >= 0).length >= 2) &&
-    (mission !== 3 || (team.length >= 2 && team.some((u) => u.g[1] >= 0))) &&
-    (mission !== 4 || team.length === 3) &&
-    (![2, 4].includes(mission) || radios.size > 0)
+    (mission<0|| (requirements[jobs[mission][7]]?.(team)??true))
   );
 }
 function plan() {
@@ -1186,7 +1181,7 @@ function plan() {
   const job = jobs[mission];
   pop(
     "02 / Squadra · "+maps[z][0],
-    (job ? "<b>" + job[1] + "</b><p>" + job[3] + "</p>" : "") +
+    (job ? "<b>" + job[1] + "</b><p>" + job[3] + "</p>"+bonusOrder(mission) : "") +
       "<small>Squadra " +
       picked.size +
       " / 3</small><p>Seleziona da 1 a 3 scav. Assegna almeno una radio per guidare la squadra. Un ordine vale per tutto il gruppo. Senza risposta decidono dopo 60 s.</p>" +
@@ -1231,7 +1226,7 @@ function deploy() {
   const now = Date.now();
   if (mission >= 0)
     s.contracts[mission] = {
-      count: picked.size,
+      zone:z,count: picked.size,
       results: [],
       pay: payout(mission),
     };
@@ -1295,7 +1290,7 @@ function start(i, radio = false, groupRaid=null) {
     now = groupRaid?.now??Date.now();
   if (!available(u) || (radio && u.g[2] !== 9)) return;
   Object.assign(u, {
-    verdict:null,searchNote:null,contactRisk:0,checkAt:now+maps[z][1]*36000,signalLost:false,net:0,linked:false,chief:false,hunt:false,bossContact:false,tookLedger:false,newFile:null,fatal:false,world:world(),zone: z,depart:now,party:groupRaid?.party||0,target:groupRaid?.target||0,critical:false,handled:false,follow:null,
+    contractTitle:jobs[groupRaid?.job]?.[1]||"",didExtra:false,verdict:null,searchNote:null,contactRisk:0,checkAt:now+maps[z][1]*36000,signalLost:false,net:0,linked:false,chief:false,hunt:false,bossContact:false,tookLedger:false,newFile:null,fatal:false,world:world(),zone: z,depart:now,party:groupRaid?.party||0,target:groupRaid?.target||0,critical:false,handled:false,follow:null,
     ch: adjusted(u,groupRaid?.bonus||0),job:groupRaid?.job??-1,squad:groupRaid?.squad||"",summary:"",
     qty: loot(),
     end: now + 60000 * maps[z][1],
@@ -1331,6 +1326,7 @@ function effect(u, k) {
 }
 function decide(u, k, manual,situation=encounter(u)) {
   const { ch, qty } = effect(u, k);
+  if(manual&&situation===briefings[u.job]&&jobs[u.job]?.[8]===k)u.didExtra=true
   u.history.push(
     (manual ? "Ordine" : "Autonomia") +
       " · " +
@@ -1411,7 +1407,7 @@ function channel(i) {
         .map((label, k) => {
           const e = effect(u, k);
           return item(
-            label+"<br><small>"+targets(u,k)+"</small>"+liveEstimate(u.job,u,k),
+            label+(encounter(u)===briefings[u.job]&&jobs[u.job]?.[8]===k?" · ★ EXTRA":"")+"<br><small>"+targets(u,k)+"</small>"+liveEstimate(u.job,u,k),
             btn(
               e.ch + "% · ×" + e.qty,
               "order(" + i + "," + k + "," + u.next + ")",
@@ -1458,6 +1454,7 @@ function done() {
 }
 function tick() {
   if(refreshCare())return
+  if(page===4)offerClock()
   for(const u of s.team.filter(v=>v.end&&!v.verdict)) {
     advance(u)
     if(u.checkAt && Date.now()>=u.checkAt && u.end>u.checkAt){
@@ -2518,7 +2515,7 @@ function commemorate(u){
   s.memorial.unshift({
     id:u.id,uid:u.uid,zone:u.zone,lv:u.lv,runs:u.runs,
     time:u.end,gear:[...u.g,u.mod].filter(g=>g>=0),
-    operation:jobs[u.job]?.[1] || (u.target?'Recupero':'Raid libero'),
+    operation:u.contractTitle||jobs[u.job]?.[1] || (u.target?'Recupero':'Raid libero'),
     squad:u.squad,last:u.history?.at(-1)
   })
 }
@@ -2748,6 +2745,126 @@ function planIntel(id){
  z=(w.time+1)%4
  navigate(6)
  prepare()
+}
+
+// Slot identity drives faction standing. Each offer has its own win condition.
+const rules=[
+ ["Recupera almeno 2 oggetti tra tutti i superstiti.",a=>haul(a)>=2],
+ ["Fai rientrare 2 scav armati.",a=>a.filter(x=>x.armed).length>=2],
+ ["Fai rientrare un operatore radio che riceva un tuo ordine.",a=>a.some(x=>x.radio&&x.order)],
+ ["Invia almeno 2 scav. Fanne rientrare uno con protezione.",a=>a.some(x=>x.armor)],
+ ["Invia 3 scav. Devono rientrare in 2, di cui almeno uno in modalità radio.",a=>a.length>=2&&a.some(x=>x.radio)],
+ ["Riporta almeno 6 oggetti con un solo scav.",a=>a.some(x=>x.items>=6)],
+ ["Invia un solo scav disarmato e fallo rientrare.",a=>a.some(x=>!x.armed)],
+ ["Fai rientrare almeno 2 scav con 5 oggetti complessivi.",a=>a.length>=2&&haul(a)>=5],
+ ["Fai rientrare uno scav con arma e protezione.",a=>a.some(x=>x.armed&&x.armor)],
+ ["Invia almeno 2 scav. Devono tornare tutti.",(a,r)=>a.length===r.length&&a.length>=2],
+ ["Fai rientrare un operatore radio con almeno 3 oggetti.",a=>a.some(x=>x.radio&&x.items>=3)],
+ ["Invia almeno 2 scav senza attivare la radio. Riporta 4 oggetti in totale.",a=>haul(a)>=4],
+ ["Fai rientrare 2 scav con protezione.",a=>a.filter(x=>x.armor).length>=2],
+ ["Invia uno scav da solo. Deve tornare con almeno 3 oggetti.",a=>a.some(x=>x.items>=3)],
+ ["Fai rientrare uno scav armato con almeno 4 oggetti.",a=>a.some(x=>x.armed&&x.items>=4)],
+ ["Fai rientrare 2 scav, uno dei quali deve aver eseguito un tuo ordine.",a=>a.length>=2&&a.some(x=>x.order)]
+]
+function haul(a){return a.reduce((n,x)=>n+x.items,0)}
+const requirements={
+ 1:t=>t.filter(u=>u.g[0]>=0).length>=2,
+ 2:()=>radios.size>0,
+ 3:t=>t.length>=2&&t.some(u=>u.g[1]>=0),
+ 4:t=>t.length===3&&radios.size>0,
+ 6:t=>t.length===1&&t[0].g[0]<0,
+ 7:t=>t.length>=2,
+ 8:t=>t.some(u=>u.g[0]>=0&&u.g[1]>=0),
+ 9:t=>t.length>=2,
+ 10:()=>radios.size>0,
+ 11:t=>t.length>=2&&!radios.size,
+ 12:t=>t.filter(u=>u.g[1]>=0).length>=2,
+ 13:t=>t.length===1,
+ 14:t=>t.some(u=>u.g[0]>=0),
+ 15:t=>t.length>=2&&radios.size>0
+}
+// title, preferred zone, condition, pay, reward, optional order, transmission
+const pool=[
+ [
+ ["Catena del freddo",0,10,16500,10,1,"Il furgone frigo è fermo. Il ghiaccio si scioglie.|Chiudi il portellone|Salva le fiale|Forza il vano blindato"],
+ ["Bandiera bianca",1,6,13000,11,0,"Due feriti ci tengono sotto tiro. Vogliono vedere le mani.|Mostra il bracciale medico|Passa le bende|Corri verso la tenda"],
+ ["Turno di notte",2,9,29500,10,2,"Il reparto è al buio. Qualcuno bussa dietro la porta tagliafuoco.|Aspetta il cambio guardia|Cerca una torcia|Apri il reparto"],
+ ["Barelle vuote",0,7,21000,5,1,"L’ambulanza ha lasciato una scia fino al canale.|Segui la riva|Recupera le cartelle|Scendi nel canale"]
+ ],[
+ ["Matricole abrase",2,14,24000,13,1,"Le armi sequestrate hanno tutte lo stesso numero.|Fotografa la cassa|Prendi un campione|Apri la rastrelliera"],
+ ["Colpo a vuoto",1,8,14500,12,2,"Sento scatti a vuoto dal capanno. Il tiratore è solo.|Resta al coperto|Cerca il caricatore|Entra nel capanno"],
+ ["Doppio fondo",0,13,17500,14,1,"Il pavimento del vagone suona vuoto.|Segna il punto|Solleva una tavola|Smonta il pianale"],
+ ["Acciaio nero",3,12,43000,0,0,"Un riflesso sul tetto. Ci stanno aspettando.|Copri il fabbro|Recupera la piastra|Corri alla fonderia"]
+ ],[
+ ["Batteria fantasma",1,13,14500,9,2,"L’accumulatore ronza anche a quadro spento.|Stacca la corrente|Prendi il tester|Estrai la batteria"],
+ ["Buco di rete",0,11,20500,7,null,"Un sensore cerca trasmissioni nella valle.|Passa sotto il muro|Raccogli i sensori|Apri il quadro"],
+ ["Eco di ritorno",3,15,44000,13,1,"La torre ripete la nostra voce con sei secondi di ritardo.|Cambia canale|Registra l’eco|Sali alla parabola"],
+ ["Vetro ottico",2,5,26500,16,2,"Il banco ottico è intatto. Sentiamo passi sulle scale.|Copri le scale|Prendi le lenti|Smonta il visore"]
+ ],[
+ ["Pane per dodici",1,7,18500,11,1,"La dispensa è allagata. I sacchi in alto sono asciutti.|Controlla il solaio|Salva la farina|Porta fuori la cassa"],
+ ["Ambulanza 06",2,12,34500,10,2,"Il mezzo è incastrato tra due barricate.|Segnala la deviazione|Scarica i medicinali|Libera l’ambulanza"],
+ ["Passaggio neutrale",0,6,18500,9,0,"Il posto di blocco accetta un solo civile.|Esibisci il lasciapassare|Scambia una razione|Attraversa il cortile"],
+ ["Ponte di sale",3,4,49000,4,1,"Due autisti mancano all’appello. Vedo impronte sul sale.|Blocca la colonna|Segui le impronte|Raggiungi il camion"]
+ ],[
+ ["Codice bianco",0,2,18500,10,0,"La voce alla radio non conosce la parola d’ordine.|Chiedi il controcodice|Ritira il dispaccio|Intercetta la staffetta"],
+ ["Squadra dispersa",2,15,36500,4,2,"Dal seminterrato arrivano tre colpi sul tubo.|Rispondi sul tubo|Cerca le piastrine|Raggiungi i superstiti"],
+ ["Cambio sentinella",1,1,16000,2,1,"La garitta è vuota da dieci minuti.|Presidia il sentiero|Recupera il registro|Insegui la sentinella"],
+ ["Nessuno indietro",3,9,46500,0,0,"Il comandante è ferito. Il secondo plotone ripiega.|Copri la ritirata|Ritira gli ordini|Raggiungi il plotone"]
+ ],[
+ ["Corriere muto",0,11,21500,8,null,"La consegna deve passare inosservata.|Segui il muro|Ritira la busta|Apri la valigia"],
+ ["Debito di sangue",3,8,33000,16,2,"Il debitore è al piano di sopra con due guardie.|Aspetta sulle scale|Prendi la cambiale|Entra nell’ufficio"],
+ ["Fede al dito",1,0,9500,8,1,"Una scatola di latta sotto le radici. Dentro c’è un nome.|Ricopri lo scavo|Prendi la fede|Scava più a fondo"],
+ ["Onde corte",2,10,25500,15,0,"Il compratore vuole sentire la voce di Vera.|Invia la registrazione|Ritira l’anticipo|Apri il deposito"]
+ ]
+]
+const baseJobs=jobs.slice(),baseCalls=briefings.slice()
+const intervalMs=1800000
+function nextOffer(j){
+ const old=s.offers[j]
+ s.offers[j]={seq:old.seq+1,until:Date.now()+intervalMs}
+}
+function syncOffers(){
+ let changed=false
+ s.offers??=[]
+ for(let j=0;j<6;j++){
+   const run=s.contracts[j]
+   let o=s.offers[j]
+   if(!o||!Number.isSafeInteger(o.seq)||o.seq<0||!Number.isFinite(o.until)){
+     o=s.offers[j]={seq:run?0:1+j%4,until:Date.now()+intervalMs}
+     changed=true
+   }
+   if(!run&&Date.now()>=o.until){
+     const n=1+Math.floor((Date.now()-o.until)/intervalMs)
+     o.seq+=n+(n%5===0?1:0)
+     o.until+=n*intervalMs
+     changed=true
+   }
+   const v=o.seq%5
+   const base=baseJobs[j]
+   const [title,zone,rule,pay,reward,choice,call]=v?pool[j][v-1]:[base[1],base[2],j,base[4],base[5],null,null]
+   // After each five-offer cycle, move the assignment and scale its fee.
+   const cycle=Math.floor(o.seq/5)
+   const viable=[0,1,2,3].filter(m=>m!==1||![5,14].includes(rule))
+   const m=run?.zone??viable[(viable.indexOf(zone)+cycle)%viable.length]
+   const fee=Math.max(8500,pay+(maps[m][1]-maps[zone][1])*700)
+   jobs[j]=[base[0],title,m,v?rules[rule][0]:base[3],fee,reward,base[6],rule,choice]
+   briefings[j]=call?call.split('|'):baseCalls[j]
+ }
+ if(changed)save()
+ return changed
+}
+function bonusOrder(j){
+ const k=jobs[j]?.[8]
+ return k==null?'':'<p class="extra">Extra · +3.000 ₽<br>Ordina «'+briefings[j][k+1]+'» al primo contatto radio. Chi esegue deve rientrare e la missione riuscire.</p>'
+}
+function offerClock(){
+ const el=document.getElementById('offers')
+ if(!el)return
+ if(!modal.open&&syncOffers())return draw()
+ for(let j=0;j<6;j++){
+   const t=document.getElementById('expiry'+j)
+   if(t)t.textContent='Cambio tra '+Math.max(0,Math.ceil((s.offers[j].until-Date.now())/60000))+' min'
+ }
 }
 
 const sounds = [0, 1, 2].map(
@@ -3777,6 +3894,7 @@ function rest(i) {
   done();
 }
 initCampaign();
+syncOffers();
 save();
 draw();
 setInterval(tick, 1000);
@@ -3866,6 +3984,7 @@ if(typeof requestAnimationFrame==='function'){
  }
  requestAnimationFrame(animateMaps)
 }</script>
+
 
 
 
