@@ -1,6 +1,13 @@
+import {
+  patient,
+  wound,
+  startCare,
+  advanceCare,
+  collect,
+} from "../gameplay/survival.js";
 import { overhead } from "./cover.js";
 import * as fx from "../audio/effects.js";
-import { pace, hear, investigate } from "../gameplay/combat.js";
+import { pace, hear, track } from "../gameplay/combat.js";
 import * as T from "../vendor/three.module.min.js";
 import { buildWorld } from "../world/depot.js";
 import { weapon, guard } from "../models/actors.js";
@@ -124,7 +131,6 @@ const state = { loot: false, hold: 0 },
   ray = new T.Raycaster();
 let playing = false,
   over = false,
-  hp = 100,
   ammo = 24,
   reserve = 72,
   reloading = 0,
@@ -132,6 +138,59 @@ let playing = false,
   t = 0,
   stick = [0, 0];
 const pos = camera.position;
+const body = patient(),
+  bags = [];
+let feedback = "",
+  until = 0;
+function notify(msg) {
+  feedback = msg;
+  until = t + 2;
+}
+function care(type) {
+  if (!playing || reloading) return;
+  if (startCare(body, type)) {
+    aiming = sprint = false;
+    fx.click();
+  } else if (!body.action)
+    notify(
+      type === "kit"
+        ? body.kits
+          ? "Salute piena"
+          : "Kit esauriti"
+        : body.bleed
+          ? "Bende esaurite"
+          : "Nessuna emorragia",
+    );
+}
+function availableBag() {
+  let nearest,
+    range = 2;
+  for (const bag of bags) {
+    if (bag.taken) continue;
+    const delta = bag.mesh.position.clone().sub(pos);
+    const d = Math.hypot(delta.x, delta.z);
+    if (d >= range) continue;
+    const distance = delta.length();
+    ray.set(pos, delta.normalize());
+    if (ray.intersectObjects(solids, false)[0]?.distance < distance) continue;
+    nearest = bag;
+    range = d;
+  }
+  return nearest;
+}
+function search() {
+  if (!playing || body.action) return;
+  const bag = availableBag(),
+    rounds = collect(body, bag);
+  if (!rounds) return notify("Nessuna sacca a portata");
+  reserve += rounds;
+  scene.remove(bag.mesh);
+  fx.click();
+  notify("+" + rounds + " colpi · " + (bag.kits ? "+1 kit" : "+1 benda"));
+}
+$("#search").onclick = search;
+$("#kit").onclick = () => care("kit");
+$("#bandage").onclick = () => care("bandage");
 function end(win) {
   playing = false;
   over = true;
@@ -141,16 +200,23 @@ function end(win) {
   $("#brief").textContent = win
     ? "Dossier consegnato · Deposito 17"
     : "Contatto perso · Deposito 17";
+  $("#brief").textContent +=
+    " · Guardie eliminate " +
+    bags.length +
+    " · Sacche " +
+    body.searched +
+    " · Colpi raccolti " +
+    body.rounds;
   $("#play").textContent = "RIPROVA";
 }
 function reload() {
-  if (playing && ammo < 24 && reserve && !reloading) {
+  if (playing && !body.action && ammo < 24 && reserve && !reloading) {
     reloading = 1.35;
     fx.click();
   }
 }
 function shoot() {
-  if (!playing || reloading || kick > 0.06) return;
+  if (!playing || body.action || reloading || kick > 0.06) return;
   if (!ammo) return reload();
   ammo--;
   fx.shot();
@@ -171,6 +237,20 @@ function shoot() {
   if (g) {
     $("#dot").style.background = "orange";
     if (--g.hp === 0) {
+      const { x, z } = g.model.position;
+      const mesh = box(x, 0.21, z, 0.65, 0.42, 0.42, 0x53573b, false);
+      const stripe = new T.Mesh(
+        cube,
+        new T.MeshBasicMaterial({ color: 0xffaf49 }),
+      );
+      stripe.scale.set(0.18, 1.04, 1.04);
+      mesh.add(stripe);
+      bags.push({
+        mesh,
+        rounds: 12,
+        kits: +(bags.length === 1),
+        bandages: +(bags.length !== 1),
+      });
       scene.remove(g.model);
       guards.splice(guards.indexOf(g), 1);
     }
@@ -193,6 +273,9 @@ onkeydown = (e) => {
   if (id) toggle(id);
   if (e.code === "Escape") onblur();
   if (e.code === "KeyR") reload();
+  if (e.code === "KeyE") search();
+  if (e.code === "KeyB") care("bandage");
+  if (e.code === "KeyH") care("kit");
 };
 onkeyup = (e) => (keys[e.code] = 0);
 onblur = () => {
@@ -260,11 +343,16 @@ document.onpointerlockchange = () => {
 };
 function update(dt) {
   t += dt;
+  if (advanceCare(body, dt)) {
+    fx.click();
+    notify("Cura completata");
+  }
+  if (!body.hp) return end(false);
   const yaw = camera.rotation.y;
   const x = stick[0] + +!!keys.KeyD - +!!keys.KeyA,
     z = stick[1] + +!!keys.KeyS - +!!keys.KeyW;
   const move = Math.hypot(x, z),
-    aim = aiming && !reloading;
+    aim = aiming && !reloading && !body.action;
   ads = T.MathUtils.damp(ads, aim ? 1 : 0, 17, dt);
   camera.fov = 72 - ads * 24;
   camera.updateProjectionMatrix();
@@ -275,11 +363,11 @@ function update(dt) {
     stamina,
     dt,
     move > 0.05,
-    keys.ShiftLeft || keys.ShiftRight || sprint,
+    !body.action && (keys.ShiftLeft || keys.ShiftRight || sprint),
     crouched,
     aim,
   );
-  const speed = (dt * stride) / Math.max(1, move);
+  const speed = (dt * (body.action ? 1.2 : stride)) / Math.max(1, move);
   const oldX = pos.x,
     oldZ = pos.z;
   const dx = (Math.cos(yaw) * x + Math.sin(yaw) * z) * speed,
@@ -312,21 +400,33 @@ function update(dt) {
   if (!kick) $("#dot").style.background = "white";
   for (const g of guards) {
     const p = g.model.position;
-    investigate(g, t, dt, (x, z) => blocked(walls, x, z));
-    const focus = t < g.until ? g.last : pos;
-    g.model.lookAt(focus.x, 0, focus.z);
+    const beforeX = p.x,
+      beforeZ = p.z;
+    track(g, t, dt, (x, z) => blocked(walls, x, z));
+    const looking = t < g.until ? g.last : null;
+    if (looking) g.model.lookAt(looking.x, 0, looking.z);
+    else if (p.x !== beforeX || p.z !== beforeZ)
+      g.model.lookAt(2 * p.x - beforeX, 0, 2 * p.z - beforeZ);
     const origin = p.clone();
     origin.y = 1.45;
     const distance = origin.distanceTo(pos);
     ray.set(origin, pos.clone().sub(origin).normalize());
-    if (
+    const inView =
+      t < g.until ||
+      distance < 4 ||
+      g.model.getWorldDirection(new T.Vector3()).dot(ray.ray.direction) > 0;
+    g.sees =
+      inView &&
       distance <
         (torch.intensity ? 16 : t < g.until ? 14 : crouched ? 9 : 13) &&
-      !(ray.intersectObjects(solids, false)[0]?.distance < distance)
-    ) {
+      !(ray.intersectObjects(solids, false)[0]?.distance < distance);
+    if (g.sees) {
+      g.last = { x: pos.x, z: pos.z };
+      g.until = t + 5;
+      g.model.lookAt(pos.x, 0, pos.z);
       if ((g.cool -= dt) <= 0) {
         g.cool = 2.3;
-        hp -= 10;
+        wound(body);
         fx.shot(0.42);
         $("#hud").animate(
           [{ background: "#f323" }, { background: "transparent" }],
@@ -335,7 +435,7 @@ function update(dt) {
       }
     }
   }
-  if (hp <= 0) return end(false);
+  if (body.hp <= 0) return end(false);
   const { goal, distance, won } = advance(state, pos.x, pos.z, dt);
   file.visible = !state.loot;
   if (won) return end(true);
@@ -347,14 +447,34 @@ function update(dt) {
       Math.ceil(distance) +
       " m  " +
       "↑↗→↘↓↙←↖"[((Math.round((angle * 4) / Math.PI) % 8) + 8) % 8];
-  $("#health").textContent = "+ " + hp;
+  $("#health").textContent = "+ " + Math.ceil(body.hp);
+  const bag = availableBag();
+  $("#search").hidden = !bag;
+  $("#med").textContent =
+    "B · Bende " + body.bandages + "   H · Kit " + body.kits;
+  $("#prompt").textContent = body.action
+    ? (body.action.type === "kit" ? "KIT" : "BENDAGGIO") +
+      " · " +
+      body.action.left.toFixed(1) +
+      " s"
+    : t < until
+      ? feedback
+      : bag
+        ? "E · SACCHEGGIA"
+        : "";
+  $("#blood").textContent = body.bleed ? "EMORRAGIA · B / H" : "";
+  $("#health").style.color = body.bleed || body.hp <= 30 ? "#ff8269" : "";
   $("#energy").value = stamina.energy;
   $("#ammo").textContent = reloading ? "RICARICA" : ammo + " / " + reserve;
   $("#mode").textContent = [
     crouched ? "BASSO" : stride === 6 ? "CORSA" : "",
     torch.intensity ? "LUCE" : "",
     muted ? "MUTO" : "",
-    guards.some((g) => g.until > t) ? "ALLERTA" : "",
+    guards.some((g) => g.sees)
+      ? "AVVISTATO"
+      : guards.some((g) => g.until > t)
+        ? "RICERCA"
+        : "",
   ]
     .filter(Boolean)
     .join(" · ");
@@ -371,7 +491,7 @@ const clock = new T.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(0.08, clock.getDelta());
   if (playing) update(dt);
-  const drop = Math.sin((Math.PI * reloading) / 1.35);
+  const drop = body.action ? 1 : Math.sin((Math.PI * reloading) / 1.35);
   const sway = (1 - ads) * Math.sin(t * 3) * 0.003;
   gun.position.set(
     (0.16 + sway) * (1 - ads),

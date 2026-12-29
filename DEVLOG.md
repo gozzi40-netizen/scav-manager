@@ -14,3 +14,6 @@ Verificati quattro test Node e un ciclo sparo/ricarica in Chromium con mouse e t
 PR #1 revisionata. Il tetto segue le falde e lascia passare la pioggia solo nella lastra mancante. Tetto e architrave bloccano i colpi. Cinque test Node superati. Estrazioni simulate con danni, ovest 90 HP, est 30 HP dopo combattimento. Chromium desktop e touch emulato, nessun telefono fisico testato. Tremolio PS1 rinviato.
 
 **A2 aperta** su claude/a2-deposito-17. Seguire CLAUDE.md aggiornato.
+
+## S03 · Sopravvivenza
+Ricerca dell’ultima posizione, aggiramento su griglia, ferite, emorragia, cure e sacche monouso. Otto test Node superati, due estrazioni simulate con cure, controlli desktop e touch emulato su Chromium. Nessun cambiamento alle interfacce grafiche A2. Il percorso su griglia di un metro può ignorare passaggi stretti.

@@ -186,9 +186,70 @@
         margin: 5px 0;
       }
     }
+
+    #med,
+    #blood,
+    #prompt {
+      position: absolute;
+      background: #101718db;
+      padding: 6px 9px;
+      font-size: 12px;
+    }
+    #med {
+      left: 4%;
+      bottom: calc(6% + 45px);
+      white-space: pre;
+    }
+    #blood {
+      left: 4%;
+      top: 21%;
+      color: #ff9785;
+      border-left: 3px solid #e34;
+    }
+    #prompt {
+      left: 50%;
+      top: 59%;
+      transform: translateX(-50%);
+      color: #ffc775;
+      text-align: center;
+    }
+    #prompt:empty,
+    #blood:empty {
+      display: none;
+    }
+    @media (pointer: coarse) {
+      #med {
+        bottom: calc(2% + 45px);
+      }
+      #touch {
+        max-width: 245px;
+        bottom: 4%;
+        right: 2%;
+        justify-content: flex-end;
+      }
+      #touch button {
+        padding: 7px;
+        min-height: 39px;
+      }
+      #touch #search {
+        color: #ffcb78;
+      }
+    }
+    @media (pointer: coarse) and (max-width: 560px) {
+      #touch {
+        bottom: 15%;
+        max-width: 200px;
+      }
+      #prompt {
+        top: 48%;
+      }
+    }
   </style>
   <canvas></canvas>
   <div id="hud">
+    <div id="med"></div>
+    <div id="blood"></div>
+    <div id="prompt"></div>
     <div id="target"></div>
     <div id="dot"></div>
     <div id="mode"></div>
@@ -199,13 +260,15 @@
     </div>
   </div>
   <div id="touch">
+    <button id="search" hidden>SACCHEGGIA</button
+    ><button id="bandage">BENDA</button><button id="kit">KIT</button>
     <button id="run">CORRI</button><button id="low">BASSO</button
     ><button id="lamp">LUCE</button><button id="sound">MUTO</button
     ><button id="aim">MIRA</button><button id="reload">R</button
     ><button id="fire">FUOCO</button>
   </div>
   <section id="menu">
-    <small>SCAV MANAGER　 /　 FPS 02</small>
+    <small>SCAV MANAGER　 /　 FPS 03</small>
     <h1>INTO THE<br />ZONE</h1>
     <p id="brief">
       Deposito 17 · Recupera il dossier arancione nel magazzino a sinistra.
@@ -213,8 +276,8 @@
     </p>
     <p>
       WASD · Shift corsa · C accovacciati · F torcia<br />Destro mira · Sinistro
-      fuoco · R ricarica · M audio<br />Touch · Muovi a sinistra e guarda a
-      destra
+      fuoco · R ricarica · M audio<br />E saccheggia · B benda · H kit<br />Touch
+      · Muovi a sinistra e guarda a destra
     </p>
     <button id="play" disabled>CARICAMENTO</button>
   </section>
