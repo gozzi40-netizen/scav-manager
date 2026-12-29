@@ -17,3 +17,6 @@ PR #1 revisionata. Il tetto segue le falde e lascia passare la pioggia solo nell
 
 ## S03 · Sopravvivenza
 Ricerca dell’ultima posizione, aggiramento su griglia, ferite, emorragia, cure e sacche monouso. Otto test Node superati, due estrazioni simulate con cure, controlli desktop e touch emulato su Chromium. Nessun cambiamento alle interfacce grafiche A2. Il percorso su griglia di un metro può ignorare passaggi stretti.
+
+## S04 · Zaino
+Inventario con peso, trasferimenti parziali, recupero ambientale e riepilogo di fine raid. Dieci test Node, raid simulati a entrambe le uscite e prova Chromium desktop/touch emulato di raccolta, deposito, ripresa e ricarica. Claude A2 può proseguire sul branch dedicato. Per la revisione delle nuove collisioni verificare i cinque punti in fps/gameplay/inventory.js tramite i test.

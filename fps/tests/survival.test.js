@@ -5,7 +5,6 @@ import {
   wound,
   startCare,
   advanceCare,
-  collect,
 } from "../gameplay/survival.js";
 import { track } from "../gameplay/combat.js";
 test("Emorragia dopo tre impatti, cure a tempo e scorte", () => {
@@ -27,12 +26,8 @@ test("Emorragia dopo tre impatti, cure a tempo e scorte", () => {
   assert(!startCare(s, "kit"));
   assert(s.hp > 99 && s.hp <= 100);
 });
-test("Il kit non rianima e la sacca è monouso", () => {
-  const s = patient(),
-    bag = { rounds: 12, kits: 0, bandages: 1 };
-  assert.equal(collect(s, bag), 12);
-  assert.equal(collect(s, bag), 0);
-  assert.equal(s.bandages, 3);
+test("Il kit non rianima", () => {
+  const s = patient();
   s.hp = 1;
   s.bleed = true;
   startCare(s, "kit");
