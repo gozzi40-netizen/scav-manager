@@ -41,27 +41,83 @@ export class Batch {
     return this;
   }
   // low: colore al bordo inferiore, per sporco e umidità. rot: Eulero [x,y,z].
-  box(x, y, z, w, h, d, { tint = 0xffffff, low = tint, rot } = {}) {
+  // cut: lato massimo delle celle in metri, serve alla luce cotta nei vertici.
+  box(x, y, z, w, h, d, { tint = 0xffffff, low = tint, rot, cut = Infinity } = {}) {
     const size = [w, h, d],
       centre = [x, y, z],
       m = rot && new T.Matrix4().makeRotationFromEuler(new T.Euler(...rot)),
       v = new T.Vector3(),
       turn = (p) => (m ? v.set(...p).applyMatrix4(m).toArray() : p);
+    const high = new T.Color(tint),
+      base = new T.Color(low),
+      shade = (n, b) =>
+        n[1] ? (n[1] > 0 ? high : base) : base.clone().lerp(high, (b + 1) / 2);
     for (const [n, u, up] of FACES) {
-      const points = [],
-        uvs = [];
-      for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-        const p = [0, 1, 2].map((k) => ((n[k] + u[k] * a + up[k] * b) * size[k]) / 2);
-        // Origine UV nel mondo: i pannelli contigui restano allineati.
-        const q = p.map((c, k) => c + (rot ? 0 : centre[k]));
-        uvs.push(
-          this.fit
-            ? [(a + 1) / 2, (b + 1) / 2]
-            : [dot(q, u) / this.tile, dot(q, up) / this.tile],
-        );
-        points.push(turn(p).map((c, k) => c + centre[k]));
+      const nu = Math.ceil(Math.abs(dot(size, u)) / cut) || 1,
+        nv = Math.ceil(Math.abs(dot(size, up)) / cut) || 1,
+        facing = turn(n);
+      for (let j = 0; j < nv; j++)
+        for (let i = 0; i < nu; i++) {
+          const points = [],
+            uvs = [],
+            a0 = (2 * i) / nu - 1,
+            a1 = (2 * (i + 1)) / nu - 1,
+            b0 = (2 * j) / nv - 1,
+            b1 = (2 * (j + 1)) / nv - 1;
+          for (const [a, b] of [[a0, b0], [a1, b0], [a1, b1], [a0, b1]]) {
+            const p = [0, 1, 2].map(
+              (k) => ((n[k] + u[k] * a + up[k] * b) * size[k]) / 2,
+            );
+            // Origine UV nel mondo: i pannelli contigui restano allineati.
+            const q = p.map((c, k) => c + (rot ? 0 : centre[k]));
+            uvs.push(
+              this.fit
+                ? [(a + 1) / 2, (b + 1) / 2]
+                : [dot(q, u) / this.tile, dot(q, up) / this.tile],
+            );
+            points.push(turn(p).map((c, k) => c + centre[k]));
+          }
+          this.quad(points, facing, uvs, shade(n, b1), shade(n, b0));
+        }
+    }
+    return this;
+  }
+  // Asta a sezione quadra fra due punti qualsiasi.
+  strut(p, q, s, options) {
+    const a = new T.Vector3(...p),
+      b = new T.Vector3(...q),
+      dir = b.clone().sub(a),
+      length = dir.length(),
+      e = new T.Euler().setFromQuaternion(
+        new T.Quaternion().setFromUnitVectors(new T.Vector3(1, 0, 0), dir.normalize()),
+      ),
+      c = a.add(b).multiplyScalar(0.5);
+    return this.box(c.x, c.y, c.z, length, s, s, { ...options, rot: [e.x, e.y, e.z] });
+  }
+  // Luce cotta nei vertici, come su PS1. room: {min,max,ambient,lamps:[[x,y,z,raggio,colore,potenza]]}
+  bake({ min, max, ambient, lamps }) {
+    const { position: p, normal: n, color: c } = this,
+      list = lamps.map((l) => [...l.slice(0, 4), new T.Color(l[4]), l[5]]);
+    for (let i = 0; i < p.length; i += 3) {
+      if ([0, 1, 2].some((k) => p[i + k] < min[k] || p[i + k] > max[k])) continue;
+      let r = ambient,
+        g = ambient,
+        b = ambient;
+      for (const [x, y, z, range, tone, power] of list) {
+        const dx = x - p[i],
+          dy = y - p[i + 1],
+          dz = z - p[i + 2],
+          far = Math.hypot(dx, dy, dz);
+        if (far >= range) continue;
+        const face = (dx * n[i] + dy * n[i + 1] + dz * n[i + 2]) / (far || 1),
+          k = power * (1 - far / range) ** 2 * (0.25 + 0.75 * Math.max(0, face));
+        r += tone.r * k;
+        g += tone.g * k;
+        b += tone.b * k;
       }
-      this.quad(points, turn(n), uvs, n[1] < 0 ? low : tint, n[1] > 0 ? tint : low);
+      c[i] *= r;
+      c[i + 1] *= g;
+      c[i + 2] *= b;
     }
     return this;
   }

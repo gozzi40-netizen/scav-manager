@@ -225,7 +225,9 @@ const glyphs = {
   C: "01111100001000010000100001000001111",
   D: "11110100011000110001100011000111110",
   E: "11111100001000011110100001000011111",
+  F: "11111100001000011110100001000010000",
   I: "11111001000010000100001000010011111",
+  L: "10000100001000010000100001000011111",
   M: "10001110111010110101100011000110001",
   N: "10001110011010110011100011000110001",
   O: "01110100011000110001100011000101110",
@@ -326,5 +328,127 @@ export function signs(seed = 110) {
   for (let i = 0; i < 6; i++)
     s.rect(37, 6 + i * 3, 10 + Math.floor(r() * 12), 1, 0x55534b);
   s.rect(36, 24, 24, 4, 0x8d2f25);
+  return s.texture();
+}
+
+// Lamiera chiara da tingere per vertice: container, officina, camion.
+export const panel = () =>
+  corrugated({
+    paint: 0xd2cdc4,
+    primer: 0x9c8f84,
+    rust: 0x8a5a45,
+    wear: 0.31,
+    seed: 61,
+  });
+
+// Intonaco sopra, piastrelle fino a 1,5 m. 128 px = 4 m, origine a terra.
+export function ward(seed = 120) {
+  const r = rng(seed),
+    a = noise(seed, 8),
+    b = noise(seed + 1, 32),
+    drip = noise(seed + 2, 64);
+  return new Sheet(128)
+    .fill((x, y) => {
+      const v = a(x / 16, y / 16) * 0.6 + b(x / 4, y / 4) * 0.4,
+        run = drip(x / 2, y / 48);
+      if (y < 48) {
+        if (x % 8 === 0 || y % 8 === 0) return [0x56625f];
+        if (v > 0.74) return [0x7b766a, 0.8 + r() * 0.15];
+        return [0x9fb5ae, 0.84 + v * 0.22 + r() * 0.05];
+      }
+      if (y < 51) return [0x35606a];
+      if (v > 0.7) return [0x8d8672, 0.8 + r() * 0.1];
+      return [0xc6c6b4, 0.86 + v * 0.12 - (run > 0.7 ? 0.16 : 0) + r() * 0.04];
+    })
+    .texture();
+}
+
+export function checker(seed = 130) {
+  const r = rng(seed),
+    n = noise(seed, 16);
+  return new Sheet(64)
+    .fill((x, y) => {
+      const v = n(x / 4, y / 4),
+        dark = ((x >> 4) + (y >> 4)) & 1;
+      if (x % 16 === 0 || y % 16 === 0) return [0x3b4140];
+      if (v > 0.8) return [0x5d584d, 0.8 + r() * 0.2];
+      return [dark ? 0x5b6f6c : 0x9da39a, 0.78 + v * 0.25 + r() * 0.06];
+    })
+    .texture();
+}
+
+// Rete a rombi, trasparente. 32 px = 0,8 m.
+export function chainlink() {
+  return new Sheet(32)
+    .fill((x, y) => {
+      const wire = (x + y) % 8 === 0 || (x - y + 32) % 8 === 0;
+      return [0x8d989b, 1, wire ? 255 : 0];
+    })
+    .texture();
+}
+
+export function sandbag(seed = 140) {
+  const r = rng(seed),
+    n = noise(seed, 32);
+  return new Sheet(32)
+    .fill((x, y) => {
+      const edge = Math.min(x, y, 31 - x, 31 - y),
+        round = Math.min(1, 0.68 + edge / 14);
+      return [
+        0x9b8e6c,
+        round * (0.78 + n(x, y) * 0.2 + ((x + y) % 2) * 0.08 + r() * 0.06),
+      ];
+    })
+    .texture();
+}
+
+export function needles(seed = 150) {
+  const r = rng(seed),
+    n = noise(seed, 32);
+  return new Sheet(32)
+    .fill((x, y) => {
+      const v = n(x, y / 3);
+      return [0xc8d8c8, 0.5 + v * 0.55 + r() * 0.15];
+    })
+    .texture();
+}
+
+// Seconda tavola 128×64: insegne degli edifici.
+export const plateRects = {
+  medical: [0, 40, 84, 24],
+  workshop: [0, 16, 64, 24],
+  halt: [84, 32, 40, 32],
+  no: [64, 0, 64, 16],
+  n12: [0, 0, 16, 16],
+  n21: [16, 0, 16, 16],
+  n07: [32, 0, 16, 16],
+};
+export function plates(seed = 160) {
+  const r = rng(seed),
+    n = noise(seed, 64),
+    s = new Sheet(128, 64);
+  const plate = ([x, y, w, h], face, border) => {
+    s.rect(x, y, w, h, border);
+    for (let j = y + 2; j < y + h - 2; j++)
+      for (let i = x + 2; i < x + w - 2; i++)
+        s.set(i, j, n(i / 4, j / 4) > 0.88 ? 0x6b4534 : face, 0.9 + r() * 0.12);
+  };
+  plate(plateRects.medical, 0x1f4654, 0xd9d8cc);
+  // Croce bianca su petrolio, generica
+  s.rect(9, 46, 4, 12, 0xe4e6de);
+  s.rect(5, 50, 12, 4, 0xe4e6de);
+  write(s, "INFERMERIA", 21, 49, 0xe4e6de);
+  plate(plateRects.workshop, 0xc99a35, 0x1f2122);
+  write(s, "OFFICINA", 8, 25, 0x1b1c1c);
+  plate(plateRects.halt, 0x8d2f25, 0xd9d8cc);
+  write(s, "ALT", 87, 41, 0xe4e6de, 2);
+  plate(plateRects.no, 0xd9d8cc, 0x8d2f25);
+  write(s, "PERICOLO", 72, 5, 0x8d2f25);
+  for (const [k, text] of [
+    ["n12", "12"],
+    ["n21", "21"],
+    ["n07", "07"],
+  ])
+    write(s, text, plateRects[k][0] + 2, 4, 0xdfe0d6);
   return s.texture();
 }
