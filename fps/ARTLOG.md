@@ -1,6 +1,71 @@
 # Diario artistico
 
-## A2 · Esterni, infermeria e officina · pronta per la revisione
+## A3 · Fucile e sentinelle · pronta per la revisione
+
+### Modifiche
+- **Carabina originale** — castello petrolio, astina in legno nastrata, caricatore bachelite, calcio scheletrato, straccio arancio.
+- **Mirino** — diottra ad anello e palo con tacca arancio. La punta sta a 0,104 m sopra il pivot, quindi al centro esatto dello schermo in mira. Il palo provvisorio copriva il bersaglio, ora si vede attraverso l'anello.
+- **Mani guantate** — destra sull'impugnatura, sinistra sotto l'astina, maniche consumate.
+- **Sentinelle** — giacca e pantaloni logori, corpetto, tasche, radio, zaino, ginocchiere, stivali infangati. Tre varianti a rotazione: elmetto, cappuccio, berretto.
+- **Fascia arancio** — testa, braccia e zaino, più satura del normale per restare leggibile nella nebbia.
+- **File** — `models/actors.js`, nuovi `models/sculpt.js` e `textures/gear.js`. Ambiente e collisioni invariati.
+
+### Agganci per Codex
+| Modello | Nome | Perno (m) | Uso previsto |
+| --- | --- | --- | --- |
+| Fucile | `magazine` | 0; −0,028; −0,105 | scende lungo −Y |
+| Fucile | `bolt` | −0,031; 0,03; −0,03 | arretra lungo +Z, circa 0,06 |
+| Fucile | `muzzle` | 0; 0,014; −0,47 | Object3D, −Z lungo la canna |
+| Fucile | `handL`, `handR`, `body` | punto di presa, punto di presa, origine | extra: `handL` può seguire il caricatore |
+| Guardia | `armL`, `armR` | ±0,27; 1,385; 0 | spalla. Il fucile è dentro `armR` |
+| Guardia | `legL`, `legR` | ±0,125; 0,86; 0 | anca. Provata con ±0,6 rad su X |
+| Guardia | `head`, `torso` | 0; 1,47; 0 e origine | extra: `head` può girare su Y |
+
+- Sinistra anatomica a +X, perché la guardia guarda verso +Z. Tutte le rotazioni a riposo sono zero.
+- Se muovi un braccio, muovi anche l'altro dello stesso angolo: `armL` regge il fucile che sta in `armR`.
+- `shadow` è un'ombra decorativa sotto i piedi. Ignora il raycast.
+- **Geometrie e materiale sono condivisi** fra tutte le guardie e il fucile. Per far lampeggiare una sola guardia clona prima il materiale. Non chiamare `dispose()` alla morte.
+
+### Test e misure
+| Verifica | Esito |
+| --- | --- |
+| Test Node | 12 su 12 |
+| Nomi univoci, mesh colpibili figlie dirette | sì |
+| Altezza guardia | 1,795–1,800 m, piedi a zero |
+| Colpi per eliminare una guardia, tre prove | 3, come `main` |
+| Raid con danni attivi | estratto: ovest 100 HP, est 10 HP, come `main` |
+| Ricarica, sacche, arrivi IA | funzionano; 448 mete su 450 |
+| Touch emulato a 844×390, resa leggera | movimento, fuoco, mira |
+| Console e risorse remote | nessun errore, nessuna richiesta esterna |
+
+| Area colpibile rispetto al modello provvisorio | Scarto |
+| --- | --- |
+| Fronte e retro | da −8% a −10% |
+| Tre quarti | da −22% a −23% |
+| Profilo | da 0% a +2% |
+
+| 1280×720 | `main` | A3 | Obiettivo |
+| --- | --- | --- | --- |
+| Draw call dallo spawn | 69 | 73 | 250 |
+| Triangoli dallo spawn | 34.708 | 38.346 | 60.000 |
+| Fotogramma allo spawn | 16,1 ms | 17,1 ms | — |
+| Fotogramma nel magazzino | 19,2 ms | 20,2 ms | — |
+| Tre guardie a 4 m | 16,1 ms | 17,9 ms | — |
+
+Tempi in resa software su CPU, media di tre mediane: valgono solo come confronto.
+
+**Non verificato** — GPU reali, telefoni fisici, Safari, Firefox, mouse vero, animazioni nel motore.
+
+### Rischi
+- Le guardie di tre quarti offrono meno bersaglio: la vecchia sagoma era una scatola senza vuoti. Se su touch risultano difficili, meglio una leggera assistenza alla mira che allargare i modelli.
+- L'ingombro del fucile cresce per braccia e calcio, da z −0,47 a +0,39. In anca, mira, ricarica e sparo non taglia il piano vicino.
+
+### Richieste a Codex
+1. **HUD touch, difetto già in `main`** — `--base` e `--edge` sono definite in `#touch`, ma le usano anche `#status`, `#med` e `#mode`, che stanno in `#hud`. Risultato a 844×390: stato, cure e obiettivo si sovrappongono in alto a sinistra. Spostare le due variabili su `:root` risolve: provato, `#status` torna in basso.
+2. **Vampata** — la luce `flash` è fissa a (0,1; 0,04; −1). Ora può seguire `muzzle`.
+3. **Animazioni** — camminata, ricarica con caricatore, otturatore allo sparo.
+
+## A2 · Esterni, infermeria e officina · integrata
 
 ### Modifiche
 - **Torre** — tralicci, piattaforma, parapetto, cabina illuminata. Il faro ruota con un fascio visibile. La scala è spezzata: comunica che non si sale.
