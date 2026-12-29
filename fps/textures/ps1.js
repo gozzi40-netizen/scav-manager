@@ -33,7 +33,7 @@ export function noise(seed, period) {
 const rgb = (hex) => [hex >> 16, (hex >> 8) & 255, hex & 255];
 
 // y=0 è il bordo inferiore, come nelle coordinate UV.
-class Sheet {
+export class Sheet {
   constructor(w, h = w) {
     this.w = w;
     this.h = h;
