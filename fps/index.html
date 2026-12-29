@@ -3,9 +3,17 @@
   <link rel="icon" href="data:," />
   <meta charset="utf-8" /><meta
     name="viewport"
-    content="width=device-width,initial-scale=1,viewport-fit=cover"
+    content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
   /><title>Into the Zone • Deposito 17</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="../pwa/scav-180.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Deposito 17" />
   <style>
+    html, body { overscroll-behavior: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    canvas, #touch, button { touch-action: none; -webkit-tap-highlight-color: transparent; }
+    #iosTip { font: 13px/1.35 system-ui; color: #ffcd91; }
     * {
       box-sizing: border-box;
     }
@@ -403,7 +411,7 @@
         font-size: 0;
       }
       #menu p:not(#brief):after {
-        content: "Trascina a sinistra per muoverti e a destra per guardare.";
+        content: "Muoviti a sinistra. Tieni premuto FUOCO e trascina per mirare.";
         font-size: 13px;
       }
       #touch {
@@ -424,6 +432,16 @@
         border-radius: 12px;
         padding: 5px;
       }
+      #touch #fireLeft {
+        left: max(16px, env(safe-area-inset-left));
+        top: 26%;
+        width: 60px;
+        height: 60px;
+        border: 1px solid #ffbd82;
+        border-radius: 50%;
+        background: #422b21ba;
+      }
+      #touch :is(#fire,#fireLeft):active { background: #b94a20; }
       #touch #fire {
         width: 78px;
         height: 78px;
@@ -577,7 +595,7 @@
     <button id="run">CORRI</button><button id="low">BASSO</button
     ><button id="lamp">LUCE</button><button id="sound">MUTO</button
     ><button id="aim">MIRA</button><button id="reload">R</button
-    ><button id="fire">FUOCO</button>
+    ><button id="fireLeft">FUOCO</button><button id="fire">FUOCO</button>
   </div>
   <dialog id="pack" aria-label="Inventario del raid">
     <header>
@@ -610,6 +628,7 @@
       fuoco · R ricarica · M audio<br />I zaino · E saccheggia · B benda · H
       kit<br />Touch · Muovi a sinistra e guarda a destra
     </p>
+    <div id="iosTip" hidden>Per giocare senza barre, scegli Condividi → Aggiungi alla schermata Home e apri il gioco dall’icona.</div>
     <div id="prefs">
       <label
         >Resa
@@ -635,5 +654,5 @@
     </div>
     <button id="play" disabled>CARICAMENTO</button>
   </section>
-  <script type="module" src="./engine/main.js"></script>
+  <script type="module" src="./engine/main.js?v=6"></script>
 </html>

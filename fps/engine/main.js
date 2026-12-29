@@ -1,4 +1,4 @@
-import { controls, qualityStep } from "./mobile.js";
+import { controls, qualityStep } from "./mobile.js?v=6";
 import {
   capacity,
   goods,
@@ -461,7 +461,7 @@ canvas.onmousedown = (e) => {
   if (!e.button && !e.sourceCapabilities?.firesTouchEvents) shoot();
 };
 $("#reload").onpointerdown = reload;
-const resetTouch = controls(canvas, $("#fire"), {
+const { reset: resetTouch, tick: tickFire } = controls(canvas, $("#fire"), {
   move: (v) => (stick = v),
   look,
   shoot,
@@ -472,6 +472,20 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) onblur();
 });
 window.addEventListener("resize", resetTouch);
+// Keep native scrolling in the inventory and settings.
+function preventGesture(e) {
+  if (e.cancelable) e.preventDefault();
+}
+for (const name of ["gesturestart", "gesturechange", "dblclick"])
+  document.addEventListener(name, preventGesture, { passive: false });
+document.addEventListener("touchmove", (e) => {
+  if (playing || e.touches.length > 1) preventGesture(e);
+}, { passive: false });
+for (const target of [canvas, $("#fire"), $("#fireLeft")])
+  target.addEventListener("touchstart", preventGesture, { passive: false });
+const standalone = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+$("#iosTip").hidden = standalone || !/iPhone|iPod/.test(navigator.userAgent);
+let firstStart = true;
 const full = $("#full");
 full.hidden = !document.fullscreenEnabled;
 full.onclick = async () => {
@@ -488,6 +502,9 @@ $("#play").disabled = false;
 $("#play").textContent = "ENTRA IN RAID";
 $("#play").onclick = () => {
   if (over) return location.reload();
+  if (firstStart && !standalone && matchMedia("(pointer:coarse)").matches &&
+      document.fullscreenEnabled && !document.fullscreenElement) full.click();
+  firstStart = false;
   fx.enable();
   fx.mute(muted);
   menu.hidden = true;
@@ -556,6 +573,7 @@ function update(dt) {
     body.reserve -= n;
   }
   kick = Math.max(0, kick - dt);
+  tickFire(dt);
   if (!kick) $("#dot").style.background = "white";
   for (const g of guards) {
     const p = g.model.position;

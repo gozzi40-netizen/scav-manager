@@ -13,7 +13,17 @@ export function controls(canvas, fire, { move, look, shoot, active }) {
   const pad = document.querySelector("#pad"),
     thumb = pad.firstElementChild;
   const pointers = new Map();
+  let trigger = null, delay = 0;
+  function tick(dt) {
+    if (trigger === null || !active()) return;
+    delay -= dt;
+    if (delay <= 0) {
+      shoot();
+      delay = 0.16;
+    }
+  }
   function reset() {
+    trigger = null;
     pointers.clear();
     move([0, 0]);
     pad.removeAttribute("style");
@@ -31,7 +41,11 @@ export function controls(canvas, fire, { move, look, shoot, active }) {
       pad.style.top = e.clientY + "px";
       pad.style.opacity = "1";
     }
-    if (e.currentTarget === fire) shoot();
+    if (e.currentTarget !== canvas && trigger === null) {
+      trigger = e.pointerId;
+      delay = 0.24;
+      shoot();
+    }
   }
   function drag(e) {
     const p = pointers.get(e.pointerId);
@@ -55,9 +69,10 @@ export function controls(canvas, fire, { move, look, shoot, active }) {
       pad.removeAttribute("style");
       thumb.removeAttribute("style");
     }
+    if (trigger === e.pointerId) trigger = null;
     pointers.delete(e.pointerId);
   }
-  for (const target of [canvas, fire]) {
+  for (const target of [canvas, fire, document.querySelector("#fireLeft")]) {
     target.onpointerdown = down;
     target.onpointermove = drag;
     target.onpointercancel =
@@ -65,5 +80,5 @@ export function controls(canvas, fire, { move, look, shoot, active }) {
       target.onpointerup =
         release;
   }
-  return reset;
+  return { reset, tick };
 }
