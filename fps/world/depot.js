@@ -10,7 +10,7 @@ const containers = [
   [-22, 16],
   [-13, -21],
 ];
-export function buildWorld({ scene, box }) {
+export function buildWorld({ scene, box, cover }) {
   const steel = 0x465059;
   // Solidi invisibili: bloccano giocatore, vista e proiettili; la grafica è fusa a parte
   const proxy = new T.MeshBasicMaterial({ visible: false }),
@@ -20,7 +20,7 @@ export function buildWorld({ scene, box }) {
     box(i, 1, 0, 0.4, 2, 64, steel);
     box(0, 1, i, 64, 2, 0.4, steel);
   }
-  const lampFlicker = buildWarehouse({ scene, solid });
+  const lampFlicker = buildWarehouse({ scene, solid, cover });
   const water = buildYard({
     scene,
     boxes: [

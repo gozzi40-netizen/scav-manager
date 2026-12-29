@@ -1,3 +1,4 @@
+import { overhead } from "./cover.js";
 import * as fx from "../audio/effects.js";
 import { pace, hear, investigate } from "../gameplay/combat.js";
 import * as T from "../vendor/three.module.min.js";
@@ -46,7 +47,9 @@ function box(x, y, z, w, h, d, m, solid = true) {
   }
   return o;
 }
-const environment = buildWorld({ scene, box });
+const roof = overhead();
+const environment = buildWorld({ scene, box, cover: roof.cover });
+solids.push(...roof.sheets);
 const gun = weapon();
 camera.add(gun);
 const torch = new T.SpotLight(0xffefd5, 0, 23, 0.32, 0.55, 1.35);
@@ -104,8 +107,14 @@ for (const [x, z] of exits) {
 }
 const rain = new T.BufferGeometry(),
   drops = new Float32Array(1800);
-for (let i = 0; i < drops.length; i++)
-  drops[i] = i % 3 === 1 ? Math.random() * 12 : Math.random() * 64 - 32;
+// Drops fall vertically, so sample each column only at startup.
+const floors = new Float32Array(drops.length / 3);
+for (let i = 0; i < drops.length; i += 3) {
+  const x = (drops[i] = Math.random() * 64 - 32);
+  const z = (drops[i + 2] = Math.random() * 64 - 32);
+  const floor = (floors[i / 3] = roof.floor(x, z));
+  drops[i + 1] = floor + Math.random() * (12 - floor);
+}
 rain.setAttribute("position", new T.BufferAttribute(drops, 3));
 scene.add(
   new T.Points(rain, new T.PointsMaterial({ color: 0xd9eeff, size: 0.055 })),
@@ -377,7 +386,7 @@ renderer.setAnimationLoop(() => {
   flash.intensity = kick > 0.105 ? 9 : 0;
   environment?.(clock.elapsedTime, dt);
   for (let i = 1; i < drops.length; i += 3)
-    if ((drops[i] -= dt * 7) < 0) drops[i] = 12;
+    if ((drops[i] -= dt * 7) < floors[(i - 1) / 3]) drops[i] = 12;
   rain.attributes.position.needsUpdate = true;
   renderer.render(scene, camera);
 });

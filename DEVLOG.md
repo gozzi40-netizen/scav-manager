@@ -9,3 +9,8 @@ Codex ha preparato runtime Three.js locale, layout provvisorio, input, collision
 Mira, rinculo con recupero, ricarica animata, postura, torcia, stamina e HUD. Effetti Web Audio locali. Gli spari allertano per 7 secondi le sentinelle entro 25 m. La luce aumenta il raggio visivo delle guardie, la postura bassa lo riduce a torcia spenta fuori allerta. La ricerca usa l’ultima posizione udita con collisioni semplici. Non aggira ostacoli complessi.
 
 Verificati quattro test Node e un ciclo sparo/ricarica in Chromium con mouse e touch emulato. A1 resta aperta. Per A3 mantenere il mirino a circa 0,10 m sopra il pivot e concordare eventuali variazioni con Codex.
+
+## A1 integrata con S02
+PR #1 revisionata. Il tetto segue le falde e lascia passare la pioggia solo nella lastra mancante. Tetto e architrave bloccano i colpi. Cinque test Node superati. Estrazioni simulate con danni, ovest 90 HP, est 30 HP dopo combattimento. Chromium desktop e touch emulato, nessun telefono fisico testato. Tremolio PS1 rinviato.
+
+**A2 aperta** su claude/a2-deposito-17. Seguire CLAUDE.md aggiornato.

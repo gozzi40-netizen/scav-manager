@@ -8,7 +8,7 @@ const EAVE = 6,
   MID = -10,
   roofY = (x) => RIDGE - (Math.abs(x - MID) / 8) * (RIDGE - EAVE);
 
-export function buildWarehouse({ scene, solid }) {
+export function buildWarehouse({ scene, solid, cover }) {
   const lambert = (map, extra) => new T.MeshLambertMaterial({ map, ...extra }),
     outer = new Batch(
       lambert(
@@ -103,6 +103,7 @@ export function buildWarehouse({ scene, solid }) {
       rot = [0, 0, -side * pitch],
       d = z1 - z0,
       z = (z0 + z1) / 2;
+    cover?.(x, y + 0.10, z, slope * (b - a), 0.12, d, rot[2]);
     outer.box(x, y + 0.13, z, slope * (b - a), 0.06, d, { tint: 0x8d9a9f, rot });
     inner.box(x, y + 0.08, z, slope * (b - a), 0.05, d, { tint: 0x70787c, rot });
   };
@@ -169,6 +170,7 @@ export function buildWarehouse({ scene, solid }) {
     stripes.box(x, 1.1, 6, 0.2, 2.2, 0.42);
     metal.box(x, 3.1, 6, 0.18, 1.8, 0.4, { tint: STEEL });
   }
+  cover?.(-8, 4.98, 6, 8, 2.04, 0.42);
   metal.box(-8, 4.03, 6, 8.1, 0.14, 0.42, { tint: STEEL });
   metal.box(-8, 4.45, 5.5, 8, 0.62, 0.62, { tint: DARK });
   inner.box(-8, 3.86, 5.62, 7.8, 0.36, 0.05, { tint: 0x9aa0a0 });
