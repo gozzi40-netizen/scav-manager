@@ -6,6 +6,7 @@
 
 ## Sessione 5 · comandi touch e prestazioni
 Nel magazzino a sinistra cerca il dossier arancione. Avvicinati per raccoglierlo. La freccia indica la direzione relativa del bersaglio, anche attraverso i muri. Raggiungi una delle due luci verdi e resta nel raggio di due metri per dieci secondi. Da 4 a 6 sentinelle cambiano posizione a ogni raid. Primo colpo lieve, secondo grave con emorragia o letale (20%), terzo letale. La benda arresta il sangue. Il kit riduce le ferite di un livello.
+Prima del raid scegli la volata. A ogni sparo si muovono verso il punto di origine tutte le guardie vive con canna libera, il 50% più vicino con compensatore o il 30% più vicino con silenziatore. Le percentuali sono arrotondate al numero intero più vicino, con almeno una guardia se presente. Chi ti vede può sparare comunque. Il compensatore riduce il rinculo del 35%.
 
 - Desktop — WASD, Shift per correre, C per accovacciarsi, F per la torcia, M per silenziare, destro tenuto per mirare, clic sinistro per sparare, R per ricaricare. Esc rilascia il mouse. Se il puntatore non si blocca, trascina per guardare.
 - Touch sperimentale — trascina sulla metà sinistra per camminare, a destra per guardare. Tocca Mira, Corri, Basso, Luce o Muto per attivare e disattivare. Trascina su Fuoco per correggere la mira mentre spari. R ricarica. Il menu salva sensibilità e qualità sul dispositivo. In automatico risoluzione e pioggia si adattano alla fluidità. Consigliato in orizzontale.

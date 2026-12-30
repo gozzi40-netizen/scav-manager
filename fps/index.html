@@ -631,6 +631,13 @@
     </p>
     <div id="iosTip" hidden>Per giocare senza barre, scegli Condividi → Aggiungi alla schermata Home e apri il gioco dall’icona.</div>
     <div id="prefs">
+      <label style="flex-basis:100%">Carabina
+        <select id="attachment">
+          <option value="bare">Canna libera · allerta 100%</option>
+          <option value="brake">Compensatore · 50% · rinculo −35%</option>
+          <option value="suppressor">Silenziatore · allerta 30%</option>
+        </select>
+      </label>
       <label
         >Resa
         <select id="quality">
@@ -655,5 +662,5 @@
     </div>
     <button id="play" disabled>CARICAMENTO</button>
   </section>
-  <script type="module" src="./engine/main.js?v=7"></script>
+  <script type="module" src="./engine/main.js?v=8"></script>
 </html>

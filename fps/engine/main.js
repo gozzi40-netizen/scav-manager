@@ -16,7 +16,7 @@ import {
 } from "../gameplay/survival.js?v=7";
 import { overhead } from "./cover.js";
 import * as fx from "../audio/effects.js";
-import { pace, hear, track } from "../gameplay/combat.js";
+import { pace, hear, track, enemyShot } from "../gameplay/combat.js?v=8";
 import * as T from "../vendor/three.module.min.js";
 import { buildWorld } from "../world/depot.js";
 import { weapon, guard } from "../models/actors.js";
@@ -94,6 +94,26 @@ const environment = buildWorld({ scene, box, cover: roof.cover });
 solids.push(...roof.sheets);
 const gun = weapon();
 camera.add(gun);
+let attachment = "bare";
+function equip() {
+  const select = $("#attachment");
+  attachment = select.value;
+  select.disabled = true;
+  if (attachment === "bare") return;
+  const quiet = attachment === "suppressor";
+  const length = quiet ? 0.18 : 0.065;
+  const radius = quiet ? 0.025 : 0.019;
+  const part = new T.Mesh(
+    new T.CylinderGeometry(radius, radius, length, 10),
+    new T.MeshStandardMaterial({
+      color: quiet ? 0x262b29 : 0x655e51,
+      flatShading: true,
+    }),
+  );
+  part.rotation.x = Math.PI / 2;
+  part.position.z = -length / 2;
+  gun.getObjectByName("muzzle").add(part);
+}
 const torch = new T.SpotLight(0xffefd5, 0, 23, 0.32, 0.55, 1.35);
 torch.position.set(0, 0.15, -0.65);
 torch.target.position.set(0, 0, -12);
@@ -129,7 +149,7 @@ const guards = patrols().map(([x, z]) => {
   const model = guard();
   scene.add(model);
   model.position.set(x, 0, z);
-  return { model, x, z, hp: 2, cool: 1.1 + Math.random() * 0.8 };
+  return { model, x, z, hp: 2 };
 });
 const file = box(
   intel[0],
@@ -376,9 +396,13 @@ function shoot() {
   if (!playing || body.action || reloading || kick > 0.06) return;
   if (!ammo) return reload();
   ammo--;
-  fx.shot();
-  hear(guards, pos, t);
-  const impulse = (1 - 0.48 * ads) * (crouched ? 0.7 : 1) * (1 + recoil * 6);
+  fx.shot(attachment === "suppressor" ? 0.22 : 1);
+  hear(guards, pos, t, attachment);
+  const impulse =
+    (attachment === "brake" ? 0.65 : 1) *
+    (1 - 0.48 * ads) *
+    (crouched ? 0.7 : 1) *
+    (1 + recoil * 6);
   const lift = Math.min(1.35 - camera.rotation.x, impulse * 0.038);
   camera.updateMatrixWorld();
   camera.rotation.x += lift;
@@ -515,6 +539,7 @@ $("#play").onclick = () => {
     !document.fullscreenElement
   )
     full.click();
+  if (firstStart) equip();
   firstStart = false;
   fx.enable();
   fx.mute(muted);
@@ -606,16 +631,16 @@ function update(dt) {
     g.sees =
       inView &&
       distance <
-        (torch.intensity ? 16 : t < g.until ? 14 : crouched ? 9 : 13) &&
+        (t < g.until ? 20 : torch.intensity ? 16 : crouched ? 10 : 15) &&
       !(ray.intersectObjects(solids, false)[0]?.distance < distance);
     if (g.sees) {
       g.last = { x: pos.x, z: pos.z };
-      g.until = t + 5;
+      g.until = t + 10;
       g.model.lookAt(pos.x, 0, pos.z);
-      if ((g.cool -= dt) <= 0) {
-        g.cool = 1.7 + Math.random() * 0.5;
+      const shot = enemyShot(g, t, distance);
+      if (shot) fx.shot(0.65 - distance * 0.02);
+      if (shot?.hit) {
         wound(body);
-        fx.shot(0.42);
         $("#hud").animate(
           [{ background: "#f323" }, { background: "transparent" }],
           400,
@@ -718,7 +743,7 @@ renderer.setAnimationLoop(() => {
     0.16 * (1 - ads) + drop * 0.38,
     drop * 0.87,
   );
-  flash.intensity = kick > 0.105 ? 9 : 0;
+  flash.intensity = kick > 0.105 ? (attachment === "suppressor" ? 1 : 9) : 0;
   environment?.(clock.elapsedTime, dt);
   for (let i = 1; i < drops.length; i += 3)
     if ((drops[i] -= dt * 7) < floors[(i - 1) / 3]) drops[i] = 12;

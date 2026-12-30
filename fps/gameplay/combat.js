@@ -8,14 +8,30 @@ export function pace(state, dt, moving, shift, crouch, aim) {
   if (state.energy >= 30) state.exhausted = false;
   return crouch ? 1.55 : aim ? 2.1 : run ? 6 : 3.5;
 }
-export function hear(guards, pos, now) {
-  for (const g of guards) {
-    const p = g.model.position;
-    if (Math.hypot(pos.x - p.x, pos.z - p.z) <= 25) {
-      g.last = { x: pos.x, z: pos.z };
-      g.until = now + 7;
+const response = { bare: 1, brake: 0.5, suppressor: 0.3 };
+export function hear(guards, pos, now, attachment = "bare") {
+  const count = Math.max(1, Math.round(guards.length * response[attachment]));
+  const distance = ({ model: { position: p } }) =>
+    Math.hypot(pos.x - p.x, pos.z - p.z);
+  const nearest = [...guards]
+    .sort((a, b) => distance(a) - distance(b))
+    .slice(0, count);
+  for (const g of nearest) {
+    // Keep an existing detour if the shooter hasn't moved appreciably.
+    if (!g.last || Math.hypot(pos.x - g.last.x, pos.z - g.last.z) > 0.75) {
+      g.path = null;
+      g.retry = now;
     }
+    g.last = { x: pos.x, z: pos.z };
+    g.until = now + 9 + distance(g) * 0.55;
   }
+}
+
+export function enemyShot(g, now, distance, random = Math.random) {
+  if (!g.sees || now < (g.nextShot ?? 0)) return null;
+  const near = Math.max(0, Math.min(1, (20 - distance) / 16));
+  g.nextShot = now + 1.65 - 0.8 * near + random() * 0.18;
+  return { hit: random() < 0.2 + 0.65 * near };
 }
 export function investigate(g, t, dt, collides) {
   const p = g.model.position,
@@ -24,8 +40,8 @@ export function investigate(g, t, dt, collides) {
   const dx = goal.x - p.x,
     dz = goal.z - p.z,
     d = Math.hypot(dx, dz);
-  if (d < (alert ? 2 : 0.05)) return;
-  const f = Math.min(1, (dt * (alert ? 2.35 : 1.9)) / d);
+  if (d < (alert ? (g.sees ? 4 : 1.6) : 0.05)) return;
+  const f = Math.min(1, (dt * (alert ? 3.35 : 1.9)) / d);
   if (!collides(p.x + dx * f, p.z)) p.x += dx * f;
   if (!collides(p.x, p.z + dz * f)) p.z += dz * f;
 }
@@ -68,12 +84,16 @@ export function route(start, goal, blocked) {
 }
 export function track(g, t, dt, collides) {
   const p = g.model.position;
-  if (g.sees) {
+  if (g.sees && Math.hypot(g.last.x - p.x, g.last.z - p.z) <= 4) {
     g.path = null;
     return;
   }
   const goal = t < g.until ? g.last : g;
-  if (g.path?.length && g.destination !== goal) g.path = null;
+  if (
+    g.path?.length &&
+    Math.hypot(g.destination.x - goal.x, g.destination.z - goal.z) > 0.75
+  )
+    g.path = null;
   if (g.path?.length) {
     const node = g.path.at(-1),
       d = Math.hypot(node.x - p.x, node.z - p.z);
@@ -81,7 +101,7 @@ export function track(g, t, dt, collides) {
       g.path.pop();
       return;
     }
-    const f = Math.min(1, (dt * 2) / d);
+    const f = Math.min(1, (dt * (t < g.until ? 3.15 : 2)) / d);
     const x = p.x + (node.x - p.x) * f,
       z = p.z + (node.z - p.z) * f;
     if (!collides(x, z)) {
