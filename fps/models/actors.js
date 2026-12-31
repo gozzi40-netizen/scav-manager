@@ -1,17 +1,22 @@
-// Modelli originali di A3: carabina con mani guantate e sentinelle.
+// Modelli originali: armi in prima persona e sentinelle.
+// ID del gestionale: 0 carabina di A3 (AK-74), 1 Makarov PM, 2 SKS.
 // Agganci concordati in ARTLOG: fucile magazine/bolt/muzzle, guardia armL/armR/legL/legR.
 import * as T from "../vendor/three.module.min.js";
 import { Sculpt } from "./sculpt.js";
 import { gear } from "../textures/gear.js";
-
-const STEEL = 0x4c5860,
-  DARK = 0x2b3136,
-  PETROL = 0x3f6670,
-  WOOD = 0x9a5a34,
-  GLOVE = 0x74604a,
-  TAPE = 0xb9ab8c,
-  // Oltre 1: la fascia resta satura anche in ombra e nella nebbia
-  ORANGE = new T.Color(0xff6a14).multiplyScalar(2.6);
+import {
+  CUFF,
+  DARK,
+  GLOVE,
+  GLOVE_DARK,
+  ORANGE,
+  PETROL,
+  STEEL,
+  TAPE,
+  WOOD,
+} from "./palette.js";
+import * as pm from "./makarov.js";
+import * as sks from "./sks.js";
 
 // Geometrie e materiale si costruiscono una volta e si condividono fra i modelli.
 let material;
@@ -202,14 +207,14 @@ function handSculpt(side) {
     for (let i = 0; i < 3; i++)
       s.block(-0.004, -0.058 - i * 0.022, 0.006 + i * 0.0065, 0.062, 0.019, 0.026, {
         cell: "glove",
-        tint: i % 2 ? 0x695642 : GLOVE,
+        tint: i % 2 ? GLOVE_DARK : GLOVE,
       });
     s.block(0.029, -0.034, -0.012, 0.014, 0.017, 0.07, { cell: "glove", tint: GLOVE });
     s.block(-0.027, -0.03, 0.036, 0.016, 0.02, 0.052, { cell: "glove", tint: GLOVE, rot: [0.2, 0, 0] });
     s.loft(
       [
         [0.014, -0.088, 0.078, 0.05, 0.056, GLOVE],
-        [0.03, -0.112, 0.118, 0.052, 0.054, 0x54473a],
+        [0.03, -0.112, 0.118, 0.052, 0.054, CUFF],
       ],
       { cell: "glove" },
     );
@@ -236,7 +241,7 @@ function handSculpt(side) {
   for (let i = 0; i < 4; i++)
     s.block(0.031, -0.016 + (i === 3 ? -0.006 : 0), -0.278 + i * 0.0215, 0.016, 0.052, 0.0195, {
       cell: "glove",
-      tint: i % 2 ? 0x695642 : GLOVE,
+      tint: i % 2 ? GLOVE_DARK : GLOVE,
       rot: [0, 0, -0.1],
     });
   s.block(-0.034, 0.014, -0.262, 0.017, 0.02, 0.06, { cell: "glove", tint: GLOVE, rot: [-0.12, 0.1, 0] });
@@ -244,7 +249,7 @@ function handSculpt(side) {
   s.loft(
     [
       [-0.026, -0.044, -0.206, 0.054, 0.05, GLOVE],
-      [-0.052, -0.068, -0.158, 0.056, 0.052, 0x54473a],
+      [-0.052, -0.068, -0.158, 0.056, 0.052, CUFF],
     ],
     { cell: "glove" },
   );
@@ -266,20 +271,53 @@ function handSculpt(side) {
   return s;
 }
 
-export function weapon() {
-  const g = new T.Group();
+const known = (id) => (id === 1 || id === 2 ? id : 0);
+
+// Descrizione comune: perni a riposo e scultura di ogni nodo.
+const ARMS = [
+  {
+    pivots: {
+      magazine: MAGAZINE,
+      bolt: BOLT,
+      muzzle: MUZZLE,
+      handR: [0, -0.07, 0.04],
+      handL: [0, -0.03, -0.245],
+    },
+    parts: {
+      body: frameSculpt,
+      magazine: magazineSculpt,
+      bolt: boltSculpt,
+      handR: () => handSculpt(1),
+      handL: () => handSculpt(-1),
+    },
+  },
+  { pivots: pm.pivots, parts: pm },
+  { pivots: sks.pivots, parts: sks },
+];
+
+export function weapon(id = 0) {
+  id = known(id);
+  const g = new T.Group(),
+    { pivots, parts } = ARMS[id],
+    node = (name) => {
+      const o = new T.Object3D();
+      o.name = name;
+      o.position.set(...pivots[name]);
+      return o;
+    },
+    piece = (name) => {
+      const at = pivots[name] ?? [0, 0, 0];
+      return mesh(name, shared("weapon" + id + name, () => parts[name]().geometry(...at)), ...at);
+    };
   g.name = "weapon";
-  g.add(
-    mesh("body", shared("body", () => frameSculpt().geometry())),
-    mesh("magazine", shared("magazine", () => magazineSculpt().geometry(...MAGAZINE)), ...MAGAZINE),
-    mesh("bolt", shared("bolt", () => boltSculpt().geometry(...BOLT)), ...BOLT),
-    mesh("handR", shared("handR", () => handSculpt(1).geometry(0, -0.07, 0.04)), 0, -0.07, 0.04),
-    mesh("handL", shared("handL", () => handSculpt(-1).geometry(0, -0.03, -0.245)), 0, -0.03, -0.245),
-  );
-  const muzzle = new T.Object3D();
-  muzzle.name = "muzzle";
-  muzzle.position.set(...MUZZLE);
-  g.add(muzzle);
+  g.userData.weaponId = id;
+  g.add(...["body", "magazine", "bolt", "handR", "handL"].map(piece), node("muzzle"));
+  if (id) g.add(node("ejection"));
+  if (id === 2) {
+    const clip = piece("clip");
+    clip.visible = false;
+    g.add(clip);
+  }
   return g;
 }
 
@@ -292,10 +330,35 @@ const LOOKS = [
   SHOULDER = [0.27, 1.385, 0],
   HIP = [0.125, 0.86, 0],
   RIFLE = [-0.1, 1.24, 0.235],
+  // Presa delle guardie: origine dell'arma, gomiti e mani rispetto all'origine, scala
+  HOLDS = [
+    {
+      grip: RIFLE,
+      elbows: [[0.35, 1.13, 0.13], [-0.37, 1.12, 0.01]],
+      hands: [[0.02, -0.035, 0.25], [-0.01, -0.07, -0.035]],
+      scale: 1,
+      carried: carriedSculpt,
+    },
+    {
+      // Due mani davanti al petto; arma al 135% per restare leggibile nella nebbia
+      grip: [-0.02, 1.31, 0.46],
+      elbows: [[0.36, 1.13, 0.17], [-0.36, 1.13, 0.17]],
+      hands: [[0.045, -0.03, -0.015], [-0.02, 0, -0.045]],
+      scale: 1.35,
+      carried: pm.carried,
+    },
+    {
+      grip: [-0.1, 1.25, 0.21],
+      elbows: [[0.35, 1.13, 0.17], [-0.38, 1.12, -0.01]],
+      hands: [[0.015, -0.04, 0.3], [-0.015, -0.035, -0.05]],
+      scale: 1,
+      carried: sks.carried,
+    },
+  ],
   shade = (hex, k) => new T.Color(hex).multiplyScalar(k),
   MUD = 0x4d4335;
 
-function torsoSculpt({ coat, trousers, vest }) {
+function torsoSculpt({ coat, trousers, vest }, id) {
   const s = new Sculpt();
   s.loft(
     [
@@ -335,6 +398,17 @@ function torsoSculpt({ coat, trousers, vest }) {
   s.block(0.118, 1.4, 0.18, 0.008, 0.11, 0.008, { cell: "plain", tint: DARK });
   s.block(0, 1.2, -0.205, 0.27, 0.3, 0.09, { cell: "cloth", tint: shade(vest, 1.5), low: vest, taper: 0.86 });
   s.block(0, 1.27, -0.253, 0.15, 0.05, 0.012, { cell: "tape", tint: ORANGE });
+  // SKS: bandoliera in cuoio con lastrine, di traverso sul petto
+  if (id === 2) {
+    s.block(0, 1.255, 0.176, 0.47, 0.05, 0.014, { cell: "leather", tint: 0x6e4a30, rot: [0, 0, 0.72] });
+    for (const o of [-0.15, -0.075, 0, 0.075, 0.15])
+      s.block(o * 0.752, 1.255 + o * 0.659, 0.19, 0.06, 0.062, 0.03, {
+        cell: "leather",
+        tint: 0x9a6a42,
+        low: 0x5c3d28,
+        rot: [0, 0, 0.72],
+      });
+  }
   return s.widen(1.17, 1.22);
 }
 
@@ -397,7 +471,7 @@ function headSculpt({ coat, head }) {
   return s.widen(1.17, 1.14);
 }
 
-function legSculpt(side, { trousers }) {
+function legSculpt(side, { trousers }, id) {
   const s = new Sculpt(1.24),
     x = side * HIP[0];
   s.loft(
@@ -412,7 +486,11 @@ function legSculpt(side, { trousers }) {
   );
   s.block(x * 1.08, 0.485, 0.112, 0.145, 0.15, 0.036, { cell: "polymer", tint: 0x33393a, taper: 0.82 });
   // Tascone, solo a destra: rompe la simmetria
-  if (side < 0) s.block(x * 1.9, 0.64, 0.01, 0.045, 0.15, 0.12, { cell: "webbing", tint: shade(trousers, 1.2) });
+  if (side < 0 && id === 1) {
+    // Makarov: fondina vuota sulla coscia
+    s.block(x * 1.95, 0.665, 0.015, 0.05, 0.17, 0.1, { cell: "leather", tint: 0x7a5236, low: 0x4c3322, taper: 1.15 });
+    s.block(x * 2.02, 0.74, 0.015, 0.055, 0.05, 0.125, { cell: "leather", tint: 0x8f6242 });
+  } else if (side < 0) s.block(x * 1.9, 0.64, 0.01, 0.045, 0.15, 0.12, { cell: "webbing", tint: shade(trousers, 1.2) });
   s.loft(
     [
       [x * 1.14, 0.06, -0.012, 0.135, 0.15, 0x6b5c49],
@@ -457,13 +535,14 @@ function carriedSculpt() {
   return s;
 }
 
-function armSculpt(side, { coat }) {
+function armSculpt(side, { coat }, id) {
   const s = new Sculpt(1.2),
     [sx, sy] = SHOULDER,
     x = side * sx,
-    [gx, gy, gz] = RIFLE,
-    elbow = side > 0 ? [0.35, 1.13, 0.13] : [-0.37, 1.12, 0.01],
-    hand = side > 0 ? [gx + 0.02, gy - 0.035, gz + 0.25] : [gx - 0.01, gy - 0.07, gz - 0.035],
+    hold = HOLDS[id],
+    n = side > 0 ? 0 : 1,
+    elbow = hold.elbows[n],
+    hand = hold.grip.map((v, i) => v + hold.hands[n][i]),
     mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k),
     top = [x, sy, 0],
     wrist = mix(elbow, hand, 0.8);
@@ -494,8 +573,11 @@ function armSculpt(side, { coat }) {
   );
   if (side < 0)
     s.add(
-      carriedSculpt(),
-      new T.Matrix4().makeRotationY(Math.PI).setPosition(gx, gy, gz),
+      hold.carried(),
+      new T.Matrix4()
+        .makeRotationY(Math.PI)
+        .scale(new T.Vector3().setScalar(hold.scale))
+        .setPosition(...hold.grip),
     );
   return s;
 }
@@ -520,21 +602,24 @@ function shadowMesh() {
 }
 
 let recruits = 0;
-export function guard() {
+export function guard(id = 0) {
+  id = known(id);
   const g = new T.Group(),
     n = recruits++ % LOOKS.length,
     look = LOOKS[n],
-    piece = (name, make, pivot = [0, 0, 0]) =>
-      mesh(name, shared(name + n, () => make().geometry(...pivot)), ...pivot),
+    // I pezzi che non dipendono dall'arma restano condivisi fra tutti gli ID
+    piece = (name, varies, make, pivot = [0, 0, 0]) =>
+      mesh(name, shared(name + n + (varies ? "w" + id : ""), () => make().geometry(...pivot)), ...pivot),
     at = ([x, y, z], side) => [x * side, y, z];
   g.name = "guard";
+  g.userData.weaponId = id;
   g.add(
-    piece("torso", () => torsoSculpt(look)),
-    piece("head", () => headSculpt(look), [0, 1.47, 0]),
-    piece("armL", () => armSculpt(1, look), at(SHOULDER, 1)),
-    piece("armR", () => armSculpt(-1, look), at(SHOULDER, -1)),
-    piece("legL", () => legSculpt(1, look), at(HIP, 1)),
-    piece("legR", () => legSculpt(-1, look), at(HIP, -1)),
+    piece("torso", id === 2, () => torsoSculpt(look, id)),
+    piece("head", false, () => headSculpt(look), [0, 1.47, 0]),
+    piece("armL", id, () => armSculpt(1, look, id), at(SHOULDER, 1)),
+    piece("armR", id, () => armSculpt(-1, look, id), at(SHOULDER, -1)),
+    piece("legL", false, () => legSculpt(1, look, id), at(HIP, 1)),
+    piece("legR", id === 1, () => legSculpt(-1, look, id), at(HIP, -1)),
     shadowMesh(),
   );
   return g;
