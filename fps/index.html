@@ -379,6 +379,9 @@
       width: 85px;
       accent-color: #ffc978;
     }
+    #campaign { border-left: 3px solid #e8ad61; padding: 6px 12px; background: #10191ee8; color: #ffdb9a; margin: 0 0 12px; }
+    #home { color: #dde4de; border: 1px solid #82908d; background: #10191edb; font-size: 13px; }
+    #raidActions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     #menu {
       touch-action: pan-y;
       padding-block: max(12px, env(safe-area-inset-top))
@@ -407,10 +410,10 @@
       background: #efdbb969;
     }
     @media (pointer: coarse) {
-      #menu p:not(#brief) {
+      #menu p:not(#brief):not(#campaign) {
         font-size: 0;
       }
-      #menu p:not(#brief):after {
+      #menu p:not(#brief):not(#campaign):after {
         content: "Muoviti a sinistra. Tieni premuto FUOCO e trascina per mirare.";
         font-size: 13px;
       }
@@ -662,7 +665,7 @@
     <footer id="capacity" role="status"></footer>
   </dialog>
   <section id="menu">
-    <small>SCAV MANAGER　 /　 FPS 05</small>
+    <small>SCAV MANAGER　 /　 DEPOSITO 17</small>
     <h1>INTO THE<br />ZONE</h1>
     <p id="brief">
       Deposito 17 · Perquisisci le guardie con E. Apri la gabbia nel magazzino con la chiave o la tronchese. Usa il codice per prendere la valigetta.
@@ -705,7 +708,9 @@
       >
       <button id="full">Schermo intero</button>
     </div>
+    <p id="campaign" hidden></p><div id="raidActions">
     <button id="play" disabled>CARICAMENTO</button>
+    <button id="home" onclick="location.replace('../')">Scav Manager</button></div>
   </section>
-  <script type="module" src="./engine/main.js?v=13"></script>
+  <script type="module" src="./engine/main.js?v=14"></script>
 </html>

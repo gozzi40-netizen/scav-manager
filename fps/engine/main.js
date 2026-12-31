@@ -1,3 +1,13 @@
+import { readRaid, commit, profile } from "../gameplay/campaign.js";
+const raidId = new URLSearchParams(location.search).get("raid");
+const campaign = raidId ? readRaid(localStorage, raidId) : null;
+const loadout = campaign ? profile(campaign) : null;
+let run = campaign?.f.run;
+const mag = loadout?.mag ?? 24;
+if (raidId && !campaign) {
+  location.replace("../");
+  throw Error("Spedizione già chiusa");
+}
 import { tools, distribute, collect, unlock } from "../gameplay/security.js";
 import { vault } from "../world/vault.js";
 import { deploy, decide, report } from "../gameplay/tactics.js";
@@ -11,7 +21,7 @@ import {
   value,
   mobility,
   transfer,
-} from "../gameplay/inventory.js?v=12";
+} from "../gameplay/inventory.js?v=14";
 import {
   patient,
   wound,
@@ -225,7 +235,7 @@ const state = { ring: new Set(), gate: false, loot: false, hold: 0 },
   ray = new T.Raycaster();
 let playing = false,
   over = false,
-  ammo = 24,
+  ammo = mag,
   reloading = 0,
   kick = 0,
   t = 0,
@@ -233,7 +243,32 @@ let playing = false,
 const pos = camera.position;
 const body = patient(),
   bags = [];
-body.reserve = 72;
+body.reserve = 96 - mag;
+if (campaign) {
+  body.limit = loadout.limit;
+  body.kits = loadout.kit;
+  if (loadout.hurt) wound(body);
+  const f = campaign.f;
+  $("#attachment").value = loadout.attachment;
+  $("#attachment").disabled = true;
+  $("#mass").max = body.limit;
+  $("#campaign").hidden = false;
+  $("#campaign").textContent =
+    f.scav +
+    " · " +
+    f.trait +
+    " · " +
+    f.gun +
+    " · " +
+    f.kg +
+    " kg" +
+    (loadout.hurt ? " · FERITA LIEVE" : "") +
+    " · Morte permanente";
+  $("#home").textContent = "Rientra al comando";
+} else {
+  $("#campaign").hidden = false;
+  $("#campaign").textContent = "Allenamento · Nessun rischio per la squadra";
+}
 let kills = 0,
   source = null;
 const pack = $("#pack");
@@ -285,7 +320,11 @@ const rub = (n) => n.toLocaleString("it-IT") + " ₽";
 function drawPack(message = "") {
   const grams = weight(body);
   $("#load").textContent =
-    kg(grams) + " / " + capacity / 1000 + " kg · " + rub(value(body));
+    kg(grams) +
+    " / " +
+    (body.limit || capacity) / 1000 +
+    " kg · " +
+    rub(value(body));
   $("#mass").value = grams;
   $("#capacity").textContent =
     message ||
@@ -396,6 +435,7 @@ function notify(msg) {
 function care(type) {
   if (!playing || reloading) return;
   if (startCare(body, type)) {
+    if (loadout) body.action.left *= loadout.care;
     aiming = sprint = false;
     fx.click();
   } else if (!body.action)
@@ -488,10 +528,26 @@ function end(win) {
     rub(value(body)) +
     " · " +
     kg(weight(body));
-  $("#play").textContent = "RIPROVA";
+  if (campaign) {
+    const items = {};
+    for (const k of Object.keys(goods)) items[k] = body[k] || 0;
+    const receipt = {
+      win,
+      kills,
+      hits: body.hits,
+      items,
+      rounds: body.reserve + ammo,
+    };
+    const stored = commit(localStorage, raidId, run, receipt);
+    $("#campaign").textContent = stored
+      ? "Rapporto salvato · " + campaign.f.scav
+      : "Spedizione già chiusa o ripresa altrove";
+    $("#home").hidden = true;
+    $("#play").textContent = "TORNA AL COMANDO";
+  } else $("#play").textContent = "RIPROVA";
 }
 function reload() {
-  if (playing && !body.action && ammo < 24 && body.reserve && !reloading) {
+  if (playing && !body.action && ammo < mag && body.reserve && !reloading) {
     reloading = 1.35;
     fx.click();
   }
@@ -506,7 +562,8 @@ function shoot() {
     (attachment === "brake" ? 0.65 : 1) *
     (1 - 0.48 * ads) *
     (crouched ? 0.7 : 1) *
-    (1 + recoil * 6);
+    (1 + recoil * 6) *
+    (loadout?.recoil ?? 1);
   const lift = Math.min(1.35 - camera.rotation.x, impulse * 0.038);
   camera.updateMatrixWorld();
   camera.rotation.x += lift;
@@ -528,8 +585,8 @@ function shoot() {
       const { x, z } = g.model.position;
       kills++;
       const loot = cache(x, z, "Corpo della guardia " + kills, {
-        reserve: 12,
         kits: +(kills === 2),
+        reserve: loadout?.greedy ? 18 : 12,
         bandages: +(kills !== 2),
         [kills === 1 ? "chip" : kills === 2 ? "optic" : "watch"]: 1,
       });
@@ -571,6 +628,7 @@ onkeydown = (e) => {
 };
 onkeyup = (e) => (keys[e.code] = 0);
 onblur = () => {
+  if (document.pointerLockElement) document.exitPointerLock();
   for (const k in keys) keys[k] = 0;
   stick = [0, 0];
   aiming = sprint = false;
@@ -639,7 +697,12 @@ document.onfullscreenchange = () =>
 $("#play").disabled = false;
 $("#play").textContent = "ENTRA IN RAID";
 $("#play").onclick = () => {
-  if (over) return location.reload();
+  if (over) return campaign ? location.replace("../") : location.reload();
+  if (firstStart && campaign) {
+    run = commit(localStorage, raidId, run);
+    if (!run) return location.replace("../");
+    $("#home").textContent = "Interrompi e torna al comando";
+  }
   if (
     firstStart &&
     !standalone &&
@@ -676,7 +739,7 @@ function update(dt) {
   const move = Math.hypot(x, z),
     aim = aiming && !reloading && !body.action;
   ads = T.MathUtils.damp(ads, aim ? 1 : 0, 17, dt);
-  camera.fov = 72 - ads * 24;
+  camera.fov = 72 - ads * (loadout?.zoom ?? 24);
   camera.updateProjectionMatrix();
   const recovery = recoil * (1 - Math.exp(-7 * dt));
   camera.rotation.x = Math.max(-1.35, camera.rotation.x - recovery);
@@ -690,7 +753,11 @@ function update(dt) {
     aim,
   );
   const speed =
-    (dt * mobility(body) * (body.action ? 1.2 : stride)) / Math.max(1, move);
+    (dt *
+      (loadout?.pace ?? 1) *
+      mobility(body) *
+      (body.action ? 1.2 : stride)) /
+    Math.max(1, move);
   const oldX = pos.x,
     oldZ = pos.z;
   const dx = (Math.cos(yaw) * x + Math.sin(yaw) * z) * speed,
@@ -715,7 +782,7 @@ function update(dt) {
   }
   if (reloading > 0.5 && reloading - dt <= 0.5) fx.click();
   if (reloading && (reloading = Math.max(0, reloading - dt)) === 0) {
-    const n = Math.min(24 - ammo, body.reserve);
+    const n = Math.min(mag - ammo, body.reserve);
     ammo += n;
     body.reserve -= n;
   }
@@ -755,7 +822,8 @@ function update(dt) {
     g.sees =
       inView &&
       distance <
-        (t < g.until ? 20 : torch.intensity ? 16 : crouched ? 10 : 15) &&
+        (t < g.until ? 20 : torch.intensity ? 16 : crouched ? 10 : 15) *
+          (loadout?.stealth ?? 1) &&
       !(ray.intersectObjects(solids, false)[0]?.distance < distance);
     if (g.sees) {
       g.last = { x: pos.x, z: pos.z };
@@ -765,7 +833,9 @@ function update(dt) {
       const shot = enemyShot(g, t, distance);
       if (shot) g.kick = 0.18;
       if (shot) fx.shot(0.65 - distance * 0.02, pan);
-      if (shot?.hit) {
+      if (shot?.hit && loadout?.armor && Math.random() < loadout.armor)
+        notify("Colpo assorbito dalla protezione");
+      else if (shot?.hit) {
         wound(body);
         $("#hud").animate(
           [{ background: "#f323" }, { background: "transparent" }],
@@ -810,8 +880,14 @@ function update(dt) {
               : "")
         : "";
   const injury = body.bleed
-    ? body.hp <= 10 ? "critical" : "bleeding"
-    : body.hits === 2 ? "stable" : body.hits ? "light" : "";
+    ? body.hp <= 10
+      ? "critical"
+      : "bleeding"
+    : body.hits === 2
+      ? "stable"
+      : body.hits
+        ? "light"
+        : "";
   const hud = $("#hud");
   if (hud.dataset.wound !== injury) hud.dataset.wound = injury;
   $("#blood").textContent = body.bleed

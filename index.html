@@ -772,7 +772,16 @@ let s = JSON.parse(localStorage.scav1 || /*SAVE*/null || "null") || {
   },
   page = 0,
   z = 0;
-const save = () => (localStorage.scav1 = JSON.stringify(s)),
+let localStorageCopy=localStorage.scav1;
+const save = () => {
+ if(localStorage.scav1!==localStorageCopy){
+   location.reload();
+   throw Error("Salvataggio aggiornato in un’altra scheda");
+ }
+ const next=JSON.stringify(s);
+ localStorage.scav1=next;
+ localStorageCopy=next;
+},
   name = (u) => names[u.id],
   cap = () => 4 + s.base[0],
   chance = (u) =>
@@ -867,7 +876,7 @@ function draw() {
   const [map, min, risk] = maps[z];
   const ops=subnav(6,4,"Destinazioni","Contratti")
   app.innerHTML=page===0?dashboard():page===5?wall():page===4?ops+board():page===3?shop():page===1||page===2?subnav(1,2,"Inventario","Mercato")+shop():page===6?
-    ops+sky()+title(
+    ops+fpsEntry()+sky()+title(
         "crosshair",
         "01 / Zona",
         group(
@@ -1453,6 +1462,7 @@ function done() {
   draw();
 }
 function tick() {
+  if(s.fps)return;
   if(refreshCare())return
   if(page===4)offerClock()
   for(const u of s.team.filter(v=>v.end&&!v.verdict)) {
@@ -2533,7 +2543,7 @@ function relic(g){
 }
 function plaque(m,i){
  const photo='<img class="portrait" alt="" src="' + assets["p"+(m.id % 4)] + '">'
- return '<article class="plaque"><small>✦ &nbsp; IN MEMORIA · '+String(s.memorial.length-i).padStart(3,'0')+'</small><div class="group">'+photo+'<div><h3>'+name(m)+'</h3>'+maps[m.zone][0]+'<p>'+(m.legacy?'Dal registro raid':'Liv. '+m.lv+' · Rientri '+m.runs)+'</p></div></div><div class="relics">'+(m.gear.length?m.gear.map(relic).join(''):relic(-1))+'</div>'+btn('Ricorda '+name(m),'remember('+i+')','wide')+'</article>'
+ return '<article class="plaque"><small>✦ &nbsp; IN MEMORIA · '+String(s.memorial.length-i).padStart(3,'0')+'</small><div class="group">'+photo+'<div><h3>'+name(m)+'</h3>'+(m.fps?'Deposito 17':maps[m.zone][0])+'<p>'+(m.legacy?'Dal registro raid':'Liv. '+m.lv+' · Rientri '+m.runs)+'</p></div></div><div class="relics">'+(m.gear.length?m.gear.map(relic).join(''):relic(-1))+'</div>'+btn('Ricorda '+name(m),'remember('+i+')','wide')+'</article>'
 }
 function wall(){
  return title('shield','Wall of Glory',btn('Rifugio','page=3;draw()'))+
@@ -2542,7 +2552,7 @@ function wall(){
 }
 function remember(i){
  const m=s.memorial[i]
- pop(name(m)+' · '+maps[m.zone][0],
+ pop(name(m)+' · '+(m.fps?'Deposito 17':maps[m.zone][0]),
  (m.legacy?'<p>Dal vecchio registro restano solo il nome e la zona. La piastrina è commemorativa.</p>':
  '<small>'+new Date(m.time).toLocaleString('it-IT')+'</small><p>'+m.operation+' · '+trait(m)+' · Livello '+m.lv+'<br>Rientri precedenti · '+m.runs+'</p>'+
  (m.squad?'<p>Squadra · '+m.squad+'</p>':'')+(m.last?'<p>Ultima azione<br>'+m.last+'</p>':''))+
@@ -2607,7 +2617,7 @@ function dashboard(){
  <div>${w.event} · ${maps[w.zone][0]}</div>
  <div class="actions">${btn('Nuovo raid '+icon('arrow-right'),'navigate(6)','primary')}${btn('Contratti','navigate(4)')}</div></div>`+
  '<div class="numbers">'+counts.map((n,i)=>btn('<strong>'+n+'</strong>'+['Pronti','In raid','Feriti','Dispersi'][i],'navigate('+(i===1?6:7)+')')).join('')+'</div>'+
- mapView()+ '<div class="brief">'+item('<small>BOSS AVVISTATO · '+maps[z][0]+'</small><h3>'+w.boss+'</h3>',btn('Intel','bossInfo()','outline'))+
+ fpsEntry()+mapView()+ '<div class="brief">'+item('<small>BOSS AVVISTATO · '+maps[z][0]+'</small><h3>'+w.boss+'</h3>',btn('Intel','bossInfo()','outline'))+
  item('<small>PERSONALE · '+s.team.length+' / '+cap()+'</small><div class="faces">'+s.team.map(u=>`<img alt="${name(u)}" src="${assets["p"+(u.id%4)]}">`).join('')+'</div>',btn('Squadra','navigate(7)'))+'</div>'+
  title('scroll-text','Ultimi rapporti',btn('Registro','raidLog()','bare'))+
  (s.log.slice(0,3).map(x=>'<p class="news">'+x.split('<br>')[0]+'</p>').join('')||'<p>Nessun rapporto ricevuto.</p>')
@@ -3478,7 +3488,7 @@ async function importSave(file) {
       )
     )
       throw Error();
-    if (!validCampaign(state)) throw Error();
+    if (state.fps || !validCampaign(state)) throw Error();
     if (
       confirm("Sostituire la partita corrente con il salvataggio selezionato?")
     ) {
@@ -3893,10 +3903,268 @@ function rest(i) {
   mood(u, 10);
   done();
 }
+// Deposito 17 shares the campaign on the same origin. A pending deployment
+// reserves one scav until the result is committed or explicitly withdrawn.
+function fpsEntry() {
+  if (location.protocol === "file:") return "";
+  return (
+    '<div class="group" style="margin:12px 0">' +
+    btn(
+      icon("crosshair") + "Raid FPS · Deposito 17",
+      "fpsRoster()",
+      "outline wide",
+    ) +
+    "</div>"
+  );
+}
+function fpsRoster() {
+  if (s.fps) return fpsRecover();
+  pop(
+    "Deposito 17 · Solo",
+    "<p>Guida uno scav in prima persona. Recupera la valigetta ed estrai per " +
+      money(8500) +
+      ".</p>" +
+      s.team
+        .map((u, i) => {
+          const reason = !available(u)
+            ? condition(u)
+            : u.g[0] < 0
+              ? "Equipaggia un’arma"
+              : !u.dur[0]
+                ? "Ripara l’arma"
+                : !s.bag[12]
+                  ? "Acquista munizioni"
+                  : "";
+          return item(
+            "<h3>" +
+              name(u) +
+              " · Lv " +
+              u.lv +
+              "</h3>" +
+              trait(u) +
+              " · " +
+              (goods[u.g[0]] || "Disarmato") +
+              " · " +
+              capacity(u) +
+              " kg<br><small>" +
+              (reason || condition(u)) +
+              "</small>",
+            btn("Prepara", "fpsBrief(" + u.uid + ")", "primary", !!reason),
+          );
+        })
+        .join("") +
+      btn("Gestisci squadra", "navigate(7)", "wide") +
+      btn("Mercato", "navigate(2)", "wide"),
+  );
+}
+function fpsBrief(uid) {
+  const u = s.team.find((v) => v.uid === uid);
+  if (!u || !available(u)) return fpsRoster();
+  pop(
+    name(u) + " · Deposito 17",
+    "<small>RAID FPS / " +
+      trait(u).toUpperCase() +
+      "</small><h3>" +
+      goods[u.g[0]] +
+      " · " +
+      (goods[u.mod] || "Canna libera") +
+      "</h3>" +
+      "<p>" +
+      (goods[u.g[1]] || "Senza armatura") +
+      " · " +
+      capacity(u) +
+      " kg · " +
+      condition(u) +
+      "</p>" +
+      "<p>Partenza con 1 confezione di munizioni e 2 bende. Al rientro recuperi i kit e le confezioni complete da 96 colpi. Le bende valgono solo nel raid. Le armi condividono il modello della carabina.</p>" +
+      (s.bag[10]
+        ? '<label><input type="checkbox" id="fpsKit" checked> Porta 1 kit medico (' +
+          s.bag[10] +
+          " disponibili)</label>"
+        : "<small>Nessun kit disponibile</small>") +
+      '<p style="color:#ffae82">Morte permanente. Se cadi, perdi lo scav e tutto il suo equipaggiamento. Il ritiro dopo la partenza costa le scorte e 5 morale.</p>' +
+      btn("Entra in prima persona", "fpsDeploy(" + uid + ")", "primary wide") +
+      btn("Cambia scav", "fpsRoster()", "wide"),
+  );
+}
+function fpsDeploy(uid) {
+  const u = s.team.find((v) => v.uid === uid);
+  if (s.fps || !u || !available(u) || u.g[0] < 0 || !u.dur[0] || !s.bag[12])
+    return fpsRoster();
+  const kit = Number(
+    !!document.getElementById("fpsKit")?.checked && s.bag[10] > 0,
+  );
+  const id = crypto.getRandomValues(new Uint32Array(4)).join("-");
+  s.fps = {
+    id,
+    uid,
+    kit,
+    scav: name(u),
+    trait: trait(u),
+    gun: goods[u.g[0]],
+    kg: capacity(u),
+    created: Date.now(),
+  };
+  s.bag[12]--;
+  s.bag[10] -= kit;
+  save();
+  fpsTravel();
+}
+function fpsTravel() {
+  location.replace("./fps/?raid=" + encodeURIComponent(s.fps.id));
+}
+function fpsRecover() {
+  const f = s.fps;
+  pop(
+    "Deposito 17",
+    "<p>" +
+      name(s.team.find((u) => u.uid === f.uid)) +
+      " · " +
+      (f.started
+        ? "Raid interrotto. Puoi ricominciare con la dotazione iniziale, senza conservare il bottino parziale."
+        : "Spedizione pronta. Le scorte sono riservate.") +
+      "</p>" +
+      btn("Apri Deposito 17", "fpsTravel()", "primary wide") +
+      btn(
+        f.started
+          ? "Ritira · perdi le scorte e 5 morale"
+          : "Annulla e recupera le scorte",
+        "fpsWithdraw()",
+        "wide",
+      ),
+  );
+  modal.querySelector(".square").remove();
+}
+function fpsWithdraw() {
+  const f = s.fps;
+  if (!f || f.result) return;
+  const u = s.team.find((v) => v.uid === f.uid);
+  if (f.started) {
+    if (!confirm("Ritirare lo scav? Perdi scorte, bottino e 5 morale.")) return;
+    mood(u, -5);
+    s.log.unshift(name(u) + " · Deposito 17 · Ritiro senza bottino");
+  } else {
+    s.bag[12]++;
+    s.bag[10] += f.kit;
+  }
+  delete s.fps;
+  done();
+}
+function fpsSettle() {
+  const f = s.fps,
+    r = f?.result;
+  if (!r || r.id !== f.id) return;
+  const u = s.team.find((v) => v.uid === f.uid);
+  if (!u) return;
+  const c = stats(),
+    found = [];
+  const line =
+    name(u) +
+    " · Deposito 17 · " +
+    (r.win ? "Estratto" : "Caduto") +
+    " · Eliminazioni " +
+    r.kills;
+  c.raids++;
+  if (r.win) {
+    c.safe++;
+    s.cash += 8500;
+    const ids = {
+      chip: 7,
+      optic: 13,
+      watch: 8,
+      kits: 10,
+      tools: 6,
+      coil: 20,
+      cell: 7,
+    };
+    for (const [key, id] of Object.entries(ids)) {
+      const n = r.items[key] || 0;
+      if (n) {
+        s.bag[id] += n;
+        found.push(goods[id] + " ×" + n);
+        c.loot += Math.max(0, n - (key === "kits" ? f.kit : 0));
+      }
+    }
+    const packs = Math.floor(r.rounds / 96);
+    if (packs) {
+      s.bag[12] += packs;
+      found.push("Munizioni ×" + packs);
+    }
+    u.lv++;
+    u.runs++;
+    u.points++;
+    mood(u, 4);
+    u.severe = r.hits >= 2;
+    u.hurt = r.hits === 1 ? Date.now() + 600000 : 0;
+    if (u.severe) u.scars++;
+    for (let j = 0; j < 2; j++)
+      if (u.g[j] >= 0) u.dur[j] = Math.max(0, u.dur[j] - 8);
+    u.diary.unshift(line);
+    u.diary.length = Math.min(30, u.diary.length);
+  } else {
+    c.kia++;
+    commemorate({
+      ...u,
+      zone: 0,
+      end: r.time,
+      contractTitle: "Deposito 17 · FPS",
+      squad: "",
+      history: [line],
+    });
+    s.memorial[0].fps = true;
+    s.team.splice(s.team.indexOf(u), 1);
+  }
+  const report =
+    line +
+    "<br>" +
+    (r.win
+      ? "Valigetta · +8.500 ₽ · Lv " +
+        u.lv +
+        " · " +
+        condition(u) +
+        "<br>Deposito · " +
+        (found.join(", ") || "Nessun oggetto")
+      : "Equipaggiamento perso · Wall of Glory");
+  s.log.unshift(report);
+  s.log = s.log.slice(0, 25);
+  delete s.fps;
+  save();
+  return { win: r.win, report };
+}
+function fpsBoot() {
+  const result = fpsSettle();
+  if (result) {
+    draw();
+    pop(
+      result.win ? "Estratto · Deposito 17" : "KIA · Deposito 17",
+      "<p>" +
+        result.report +
+        "</p>" +
+        btn(
+          result.win ? "Apri inventario" : "Wall of Glory",
+          result.win ? "navigate(1)" : "navigate(5)",
+          "primary wide",
+        ) +
+        btn("Comando", "modal.close()", "wide"),
+    );
+  } else if (s.fps) fpsRecover();
+}
+modal.addEventListener("cancel", (e) => {
+  if (s.fps) e.preventDefault();
+});
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted) location.reload();
+});
+window.addEventListener("storage", (e) => {
+  if (e.key === "scav1" && localStorage.scav1 !== localStorageCopy)
+    location.reload();
+});
+
 initCampaign();
 syncOffers();
 save();
 draw();
+fpsBoot();
 setInterval(tick, 1000);
 
 // Periodic pixel layers use the same coordinates and crop as the terrain.

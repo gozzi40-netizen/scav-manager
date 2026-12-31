@@ -26,3 +26,6 @@ Integrata la PR #2. Joystick dinamico, mira durante il fuoco, pausa in backgroun
 
 ## S09 e S10 · Animazioni e squadre
 Ricarica, otturatore, bossoli, fumo, impatti, movimento e caduta con inventario sul corpo. Audio stereo per passi e spari nemici, segnale radio e respiro da ferito grave. Squadre, coperture, aggiramenti, cure e imboscate. 21 test Node e prova controllata su Chromium desktop. Caduta animata senza simulazione fisica delle collisioni del corpo. La sessione 11 è esclusa.
+
+## Campagna · Deposito 17
+Scelta dello scav da Comando e Operazioni, prenotazione delle scorte, passaggio al motore FPS e ricevuta monouso. Il rapporto aggiorna carriera, squadra, inventario e memoriale. I raid interrotti ripartono dalla dotazione iniziale. I profili arma usano un modello condiviso. Test con salvataggi isolati e risultati simulati in Chromium.

@@ -12,8 +12,8 @@ export const goods = {
   tools: ["Attrezzi", 2700, 4300, "MAT"],
 };
 export const caches = [
-  [-7, 3, "Cassa medica", {kits:1,bandages:2},"key"],
-  [4, -14, "Cassa radio della torre", {chip:2,optic:1},"cutter"],
+  [-7, 3, "Cassa medica", { kits: 1, bandages: 2 }, "key"],
+  [4, -14, "Cassa radio della torre", { chip: 2, optic: 1 }, "cutter"],
 ];
 export function weight(bag) {
   return Object.entries(goods).reduce(
@@ -28,13 +28,13 @@ export function value(bag) {
   );
 }
 export function mobility(bag) {
-  return 1 - Math.max(0, weight(bag) / capacity - 0.65) * 0.8;
+  return 1 - Math.max(0, weight(bag) / (bag.limit || capacity) - 0.65) * 0.8;
 }
 export function transfer(from, to, key, max = Infinity) {
   if (!Object.hasOwn(goods, key) || from === to || !(from[key] > 0)) return 0;
   const room =
     to.hp !== undefined
-      ? Math.floor((capacity - weight(to)) / goods[key][1])
+      ? Math.floor(((to.limit || capacity) - weight(to)) / goods[key][1])
       : Infinity;
   const n = Math.min(from[key], room, Math.floor(max));
   if (!(n > 0)) return 0;

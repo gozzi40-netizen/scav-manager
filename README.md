@@ -13,17 +13,21 @@ Prima del raid scegli la volata. A ogni sparo si muovono verso il punto di origi
 
 - Desktop — WASD, Shift per correre, C per accovacciarsi, F per la torcia, M per silenziare, destro tenuto per mirare, clic sinistro per sparare, R per ricaricare. Esc rilascia il mouse. Se il puntatore non si blocca, trascina per guardare.
 - Touch sperimentale — trascina sulla metà sinistra per camminare, a destra per guardare. Tocca Mira, Corri, Basso, Luce o Muto per attivare e disattivare. Trascina su Fuoco per correggere la mira mentre spari. R ricarica. Il menu salva sensibilità e qualità sul dispositivo. In automatico risoluzione e pioggia si adattano alla fluidità. Consigliato in orizzontale.
-- Prototipo indipendente, con torre, container, infermeria e officina A2. Nessun accesso ai salvataggi del gestionale. Audio procedurale via Web Audio. Mancano ancora inventario condiviso, compagni IA e salvataggio del raid.
+## Spedizione collegata
+
+Da Comando o Operazioni scegli Raid FPS · Deposito 17. Il percorso diretto /fps/ resta un allenamento. Avvia il gestionale e il raid nello stesso browser e sullo stesso sito. Il salvataggio locale non si sincronizza tra dispositivi. Per trasferirlo usa l’esportazione del gestionale a raid concluso.
+
+Seleziona uno scav disponibile con arma funzionante. La partenza riserva una confezione da 96 colpi e un kit facoltativo. Prima di entrare puoi annullare e recuperarli. Dopo la partenza un ritiro costa le scorte e 5 morale. Ricaricando riparti dall’inizio della missione con la dotazione di partenza. I raid automatici continuano a usare i propri orari e vengono aggiornati al ritorno.
+
+La carabina è il modello visivo comune. L’arma determina caricatore e rinculo. Il profilo dello scav modifica capienza, mira, visibilità, cure e protezione. L’accessorio montato viene trasferito automaticamente.
+
+Consegna la valigetta per 8.500 ₽, un livello e un punto abilità. I materiali nello zaino, i kit e le confezioni complete di munizioni rientrano nel deposito. Il valore indicato nell’FPS è una stima, gli oggetti non vengono venduti. Le bende e gli strumenti di accesso restano nel raid. Le ferite rientrano con lo scav. In caso di morte lo scav e la dotazione vengono persi e la targa resta nel Wall of Glory.
 
 ## Sviluppo locale
-Dalla radice del progetto avvia `python3 -m http.server 8080 --bind 127.0.0.1` e apri http://127.0.0.1:8080/fps/ in un browser con WebGL. I moduli ES richiedono HTTP. Three.js 0.160.1 è già incluso sotto [licenza MIT](fps/vendor/LICENSE). Nessuna CDN o installazione npm richiesta.
+Dalla radice del progetto avvia `python3 -m http.server 8080 --bind 127.0.0.1` e apri http://127.0.0.1:8080/ in un browser con WebGL. I moduli ES richiedono HTTP. Three.js 0.160.1 è già incluso sotto [licenza MIT](fps/vendor/LICENSE). Nessuna CDN o installazione npm richiesta.
 
 Con Node 20 o successivo esegui `cd fps && node --test tests/*.test.js`. [CODEX.md](CODEX.md) descrive i confini dell’integrazione.
 
-## Sopravvivenza
-Ogni terzo impatto causa emorragia (0,8 punti vita al secondo). Parti con due bende e un kit. B ferma il sanguinamento in 1,6 secondi. H usa il kit in 2,5 secondi, ferma il sanguinamento e restituisce fino a 35 punti vita. Mentre ti curi puoi muoverti lentamente ma non sparare. Avvicinati entro due metri alle sacche arancioni e premi E per recuperare munizioni e scorte mediche. Su touch usa Benda, Kit e Saccheggia. Gli oggetti valgono solo per il raid corrente.
+## Sopravvivenza e recupero
 
-## Zaino e recupero
-I apre lo zaino. E apre il contenitore più vicino entro due metri, se visibile. Su touch usa Zaino e Saccheggia. L’interfaccia mette in pausa il raid. Le casse turchesi contengono scorte e oggetti di valore, le sacche arancioni appartengono alle guardie. La prima cassa è a sinistra dello spawn. Con Posa trasferisci un oggetto nel contenitore aperto o lo lasci a terra. Riprendi chiude il pannello.
-
-Capacità 10 kg, rallentamento graduale oltre 6,5 kg. Le munizioni nel caricatore e il dossier protetto non pesano nello zaino. Il valore finale conteggia i materiali recuperati, senza accrediti al gestionale.
+B arresta il sanguinamento. H consuma un kit, ferma il sangue e riduce la ferita di un livello. I apre lo zaino. E interagisce con corpi e serrature. Su touch usa Zaino e Usa. Il pannello mette in pausa il raid. Con Posa trasferisci un oggetto nel contenitore aperto o lo lasci a terra. Il carico rallenta lo scav oltre il 65% della capienza.
