@@ -24,11 +24,11 @@ test("Passo alternato, caduta permanente e rimozione degli effetti transitori", 
   assert(model.getObjectByName("legR").rotation.x < 0);
   const fx = effects(scene, gun);
   fx.fire(null, false);
-  fx.fall(model);
+  fx.fall(model,0);
   assert(scene.children.length > 2);
   for (let i = 0; i < 80; i++) fx.tick(0.02);
   assert.equal(scene.children.length, 2);
-  assert.equal(model.rotation.x, -Math.PI / 2);
+  assert(Math.abs(model.rotation.x + Math.PI/2)<1e-6);
 });
 
 test("Busto verticale durante passo, corsa, inversione e arresto", () => {

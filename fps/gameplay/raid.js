@@ -54,7 +54,7 @@ export function blocked(walls, x, z) {
 }
 export function advance(state, x, z, dt) {
   const distance = ([a, b]) => Math.hypot(x - a, z - b);
-  if (distance(intel) < 1.5) state.loot = true;
+
   const goal = state.loot
     ? exits.reduce((a, b) => (distance(a) < distance(b) ? a : b))
     : intel;

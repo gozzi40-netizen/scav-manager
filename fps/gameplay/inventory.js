@@ -12,11 +12,8 @@ export const goods = {
   tools: ["Attrezzi", 2700, 4300, "MAT"],
 };
 export const caches = [
-  [-1.4, 17, "Scorte di ingresso", { bandages: 1, reserve: 12, coil: 1 }],
-  [-7, 3, "Banco del deposito", { kits: 1, tools: 1, chip: 1 }],
-  [-11, -4, "Archivio 17", { cell: 1, watch: 1 }],
-  [5, 6, "Cassa del convoglio", { reserve: 24, optic: 1, cell: 1 }],
-  [4, -14, "Scorte della torre", { kits: 1, chip: 2, tools: 1 }],
+  [-7, 3, "Cassa medica", {kits:1,bandages:2},"key"],
+  [4, -14, "Cassa radio della torre", {chip:2,optic:1},"cutter"],
 ];
 export function weight(bag) {
   return Object.entries(goods).reduce(

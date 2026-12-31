@@ -1,5 +1,7 @@
+import { tools, distribute, collect, unlock } from "../gameplay/security.js";
+import { vault } from "../world/vault.js";
 import { deploy, decide, report } from "../gameplay/tactics.js";
-import { animateGun, gait, effects, face } from "./motion.js?v=10.1";
+import { animateGun, gait, effects, face } from "./motion.js?v=12";
 import { controls, qualityStep } from "./mobile.js?v=6";
 import {
   capacity,
@@ -9,7 +11,7 @@ import {
   value,
   mobility,
   transfer,
-} from "../gameplay/inventory.js";
+} from "../gameplay/inventory.js?v=12";
 import {
   patient,
   wound,
@@ -29,13 +31,14 @@ import {
   patrols,
   blocked,
   advance,
-} from "../gameplay/raid.js?v=7";
+} from "../gameplay/raid.js?v=12";
 const $ = (s) => document.querySelector(s),
   canvas = $("canvas"),
   menu = $("#menu");
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(72, 1, 0.025, 110);
-const renderer = new T.WebGLRenderer({ canvas, antialias: false });
+const desktop = matchMedia("(pointer:fine) and (hover:hover)").matches;
+const renderer = new T.WebGLRenderer({ canvas, antialias: desktop });
 scene.background = new T.Color(0x788c99);
 scene.fog = new T.FogExp2(0x70818d, 0.037);
 scene.add(new T.HemisphereLight(0xd0e3ff, 0x514339, 1.65), camera);
@@ -47,21 +50,32 @@ let height = 320,
   lastDraw = -Infinity;
 const quality = $("#quality"),
   sensitivity = $("#sensitivity");
+if (desktop) {
+  for (const [label, v] of [
+    ["Full HD · 1080p", "1080"],
+    ["HD · 720p", "720"],
+  ])
+    quality.add(new Option(label, v));
+  quality.options[0].text = "Auto · PC";
+  canvas.style.imageRendering = "auto";
+}
 function settings() {
-  height = Number(quality.value) || 320;
+  height = Number(quality.value) || (desktop ? 1080 : 320);
   frames = elapsed = 0;
   $("#sense").textContent = sensitivity.value + "%";
   try {
     localStorage.setItem(
-      "fps.controls",
+      desktop ? "fps.controls.pc" : "fps.controls",
       JSON.stringify([quality.value, sensitivity.value]),
     );
   } catch {}
   resize();
 }
 try {
-  const [q, v] = JSON.parse(localStorage.getItem("fps.controls") || "[]");
-  if (["0", "192", "256", "320"].includes(q)) quality.value = q;
+  const [q, v] = JSON.parse(
+    localStorage.getItem(desktop ? "fps.controls.pc" : "fps.controls") || "[]",
+  );
+  if (Array.from(quality.options).some((o) => o.value === q)) quality.value = q;
   if (v) sensitivity.value = v;
 } catch {}
 quality.onchange = settings;
@@ -94,6 +108,17 @@ function box(x, y, z, w, h, d, m, solid = true) {
 const roof = overhead();
 const environment = buildWorld({ scene, box, cover: roof.cover });
 solids.push(...roof.sheets);
+if (desktop) {
+  const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  scene.traverse((o) => {
+    const tex = o.material?.map;
+    if (tex?.isTexture && tex.generateMipmaps) {
+      tex.anisotropy = anisotropy;
+      tex.minFilter = T.LinearMipmapLinearFilter;
+      tex.needsUpdate = true;
+    }
+  });
+}
 const gun = weapon();
 camera.add(gun);
 let attachment = "bare";
@@ -154,6 +179,7 @@ const guards = patrols().map(([x, z]) => {
   return { model, x, z, hp: 2 };
 });
 deploy(guards);
+distribute(guards);
 const visuals = effects(scene, gun);
 const collides = (x, z) => blocked(walls, x, z);
 const coverRay = new T.Raycaster();
@@ -194,7 +220,7 @@ rain.setAttribute("position", new T.BufferAttribute(drops, 3));
 scene.add(
   new T.Points(rain, new T.PointsMaterial({ color: 0xd9eeff, size: 0.055 })),
 );
-const state = { loot: false, hold: 0 },
+const state = { ring: new Set(), gate: false, loot: false, hold: 0 },
   keys = {},
   ray = new T.Raycaster();
 let playing = false,
@@ -232,8 +258,27 @@ function cache(x, z, name, items, field = false) {
   bags.push(bag);
   return bag;
 }
-for (const [x, z, name, items] of caches) {
-  if (!blocked(walls, x, z)) cache(x, z, name, { ...items }, true);
+const animateGates = vault(box, walls, solids, bags, file);
+for (const [x, z, name, items, lock] of caches) {
+  const bag = cache(x, z, name, { ...items }, true);
+  bag.lock = lock;
+  bag.kind = "chest";
+  const lid = box(x, 0.46, z, 0.78, 0.1, 0.54, 0x293535, false);
+  const latch = box(
+    x,
+    0.32,
+    z + 0.255,
+    0.13,
+    0.16,
+    0.04,
+    new T.MeshBasicMaterial({ color: 0xffae38 }),
+    false,
+  );
+  bag.open = () => {
+    lid.position.set(x, 0.69, z - 0.22);
+    lid.rotation.x = 1.48;
+    latch.visible = false;
+  };
 }
 const kg = (n) => (n / 1000).toFixed(2).replace(".", ",") + " kg";
 const rub = (n) => n.toLocaleString("it-IT") + " ₽";
@@ -253,7 +298,11 @@ function drawPack(message = "") {
     const data = own ? body : source?.items || {};
     const area = $(own ? "#mine" : "#near");
     area.replaceChildren();
-    if (own && state.loot) area.textContent = "▣ Dossier 17 · protetto";
+    if (own)
+      area.textContent = [
+        ...Array.from(state.ring, (k) => tools[k]),
+        ...(state.loot ? ["▣ Valigetta 17"] : []),
+      ].join(" · ");
     for (const [key, [label, mass, price, tag]] of Object.entries(goods)) {
       const count = data[key];
       if (!count) continue;
@@ -302,6 +351,11 @@ $("#take").onclick = () => {
 function openPack(bag) {
   if (!playing) return;
   if (body.action || reloading) return notify("Termina prima l’azione");
+  if (bag?.lock) return notify("Usa E · " + tools[bag.lock]);
+  if (bag?.tool) {
+    collect(state, bag);
+    fx.click();
+  }
   playing = false;
   source = bag;
   for (const key in keys) keys[key] = 0;
@@ -318,7 +372,7 @@ function openPack(bag) {
 }
 function closePack() {
   if (!pack.open) return;
-  if (source && !weight(source.items)) {
+  if (source && source.kind !== "chest" && !weight(source.items)) {
     scene.remove(source.mesh);
     bags.splice(bags.indexOf(source), 1);
   }
@@ -331,7 +385,7 @@ pack.oncancel = (e) => {
   closePack();
 };
 $("#back").onclick = closePack;
-$("#bag").onclick = () => openPack(availableBag());
+$("#bag").onclick = () => openPack(availableBag(true));
 
 let feedback = "",
   until = 0;
@@ -355,16 +409,40 @@ function care(type) {
           : "Nessuna emorragia",
     );
 }
-function availableBag() {
+function availableBag(inventoryOnly = false) {
   let nearest,
     range = 2;
   for (const bag of bags) {
+    if (inventoryOnly && bag.lock) continue;
+    if (
+      bag.kind === "gate" &&
+      state.gate &&
+      !state.loot &&
+      Math.abs(pos.z + 3) < 1.2 &&
+      Math.abs(pos.x + 9) < 1.25
+    )
+      continue;
+    if (
+      bag.kind === "case" &&
+      (!state.gate || Math.abs(pos.x + 9) > 1.25 || Math.abs(pos.z + 3) > 1.25)
+    )
+      continue;
     const delta = bag.mesh.position.clone().sub(pos);
     const d = Math.hypot(delta.x, delta.z);
-    if (d >= range) continue;
+    if (
+      d >= 2 ||
+      (nearest && (bag.tool ? 0 : 1) > (nearest.tool ? 0 : 1)) ||
+      (nearest && !!bag.tool === !!nearest.tool && d >= range)
+    )
+      continue;
     const distance = delta.length();
     ray.set(pos, delta.normalize());
-    if (ray.intersectObjects(solids, false)[0]?.distance < distance) continue;
+    if (
+      ray
+        .intersectObjects(solids, false)
+        .some((h) => h.object !== bag.barrier && h.distance < distance)
+    )
+      continue;
     nearest = bag;
     range = d;
   }
@@ -372,8 +450,21 @@ function availableBag() {
 }
 function search() {
   const bag = availableBag();
-  if (bag) openPack(bag);
-  else notify("Nessuna sacca a portata");
+  if (!playing || body.action || reloading) return;
+  if (!bag) return notify("Nessun oggetto a portata");
+  if (bag.lock) {
+    if (!unlock(state, bag))
+      return notify("Serve " + tools[bag.lock] + " · Cerca sui corpi");
+    bag.open();
+    fx.click();
+    if (bag.kind !== "chest") {
+      bags.splice(bags.indexOf(bag), 1);
+      return notify(
+        bag.kind === "case" ? "Valigetta presa · Estrai" : "Cancelletto aperto",
+      );
+    }
+  }
+  openPack(bag);
 }
 $("#search").onclick = search;
 $("#kit").onclick = () => care("kit");
@@ -385,7 +476,7 @@ function end(win) {
   menu.hidden = false;
   $("h1").textContent = win ? "ESTRATTO" : "KIA";
   $("#brief").textContent = win
-    ? "Dossier consegnato · Deposito 17"
+    ? "Valigetta consegnata · Deposito 17"
     : "Contatto perso · Deposito 17";
   $("#brief").textContent +=
     " · Guardie eliminate " +
@@ -443,7 +534,8 @@ function shoot() {
         [kills === 1 ? "chip" : kills === 2 ? "optic" : "watch"]: 1,
       });
       loot.mesh.visible = false;
-      visuals.fall(g.model);
+      loot.tool = g.tool;
+      visuals.fall(g.model, undefined, collides, loot.mesh.position);
       guards.splice(guards.indexOf(g), 1);
     }
   }
@@ -464,7 +556,7 @@ function look(dx, dy) {
 onkeydown = (e) => {
   if (e.code === "KeyI" && !e.repeat) {
     if (pack.open) closePack();
-    else openPack(availableBag());
+    else openPack(availableBag(true));
     return;
   }
   if (!playing || e.repeat) return;
@@ -572,6 +664,7 @@ let nextHud = 0;
 function update(dt) {
   t += dt;
   visuals.tick(dt);
+  animateGates(dt);
   if (advanceCare(body, dt)) {
     fx.click();
     notify("Cura completata");
@@ -690,7 +783,7 @@ function update(dt) {
   nextHud = t + 0.065;
   $("#target").textContent = state.hold
     ? "ESTRAZIONE · " + Math.ceil(10 - state.hold) + " s"
-    : (state.loot ? "ESTRAZIONE" : "DOSSIER") +
+    : (state.loot ? "ESTRAZIONE" : "VALIGETTA") +
       "  " +
       Math.ceil(distance) +
       " m  " +
@@ -708,7 +801,13 @@ function update(dt) {
     : t < until
       ? feedback
       : bag
-        ? "E · SACCHEGGIA"
+        ? "E · " +
+          bag.name +
+          (bag.lock
+            ? " · " + (state.ring.has(bag.lock) ? "APRI" : tools[bag.lock])
+            : bag.tool
+              ? " · " + tools[bag.tool]
+              : "")
         : "";
   $("#blood").textContent = body.bleed
     ? "GRAVE · EMORRAGIA · B / H"
@@ -754,7 +853,13 @@ renderer.setAnimationLoop(() => {
     elapsed += delta;
     frames++;
     if (elapsed >= 2) {
-      const next = qualityStep(height, frames / elapsed);
+      const next = desktop
+        ? frames / elapsed < 27
+          ? 720
+          : frames / elapsed > 52
+            ? 1080
+            : height
+        : qualityStep(height, frames / elapsed);
       if (next !== height) {
         height = next;
         resize();

@@ -28,7 +28,8 @@ export function animateGun(gun, reload, kick) {
 }
 // Only yaw the live model. A ground-level lookAt target pitches it on short steps.
 export function face(model, x, z) {
-  const dx = x - model.position.x, dz = z - model.position.z;
+  const dx = x - model.position.x,
+    dz = z - model.position.z;
   if (dx * dx + dz * dz < 1e-12) return;
   model.rotation.set(0, Math.atan2(dx, dz), 0, "YXZ");
 }
@@ -110,21 +111,98 @@ export function effects(scene, gun) {
         );
     }
   }
-  function fall(model) {
+  // Roll, left/right shoulder spread, left/right hip spread, head turn.
+  const poses = [
+    [0, 0.38, -0.3, 0.14, -0.16, 0.22],
+    [-0.28, 0.96, -0.14, 0.36, -0.09, -0.42],
+    [0.28, 0.14, -1.05, 0.08, -0.42, 0.48],
+    [-1.22, 0.12, -0.45, 0.07, -0.13, -0.25],
+    [1.22, 0.35, -0.1, 0.12, -0.06, 0.3],
+  ];
+  const up = new T.Vector3(0, 1, 0);
+  function pose(f, u) {
+    const m = f.model,
+      [roll, left, right, l, r, head] = f.pose;
+    m.rotation.set(0, f.yaw + f.turn * u, 0, "YXZ");
+    m.rotateX((-Math.PI / 2) * u);
+    m.rotateOnAxis(up, roll * u);
+    for (const [i, name] of [
+      "armL",
+      "armR",
+      "legL",
+      "legR",
+      "head",
+    ].entries()) {
+      const part = m.getObjectByName(name);
+      part.rotation.x =
+        f.start[i] * (1 - u) + (i === 2 ? 0.1 : i === 3 ? -0.08 : 0) * u;
+      part.rotation.z = [left, right, l, r, head][i] * u;
+    }
+  }
+  function fall(
+    model,
+    index = Math.floor(Math.random() * poses.length),
+    blocked = () => false,
+    anchor,
+  ) {
     model.getObjectByName("shadow").visible = false;
-    falling.push({ model, time: 0 });
+    const yaw = model.rotation.y;
+    const turn =
+      [0, 0.78, -0.78, 1.57, -1.57, 2.36, -2.36, Math.PI].find((a) =>
+        [0.35, 0.7, 1.05, 1.4, 1.78].every(
+          (d) =>
+            !blocked(
+              model.position.x - d * Math.sin(yaw + a),
+              model.position.z - d * Math.cos(yaw + a),
+            ),
+        ),
+      ) ?? 0;
+    const f = {
+      model,
+      time: 0,
+      pose: poses[index],
+      yaw,
+      turn,
+      anchor,
+      start: ["armL", "armR", "legL", "legR", "head"].map(
+        (n) => model.getObjectByName(n).rotation.x,
+      ),
+    };
+    pose(f, 1);
+    model.updateMatrixWorld(true);
+    const bounds = new T.Box3();
+    for (const part of model.children)
+      if (part.visible) bounds.expandByObject(part, true);
+    f.height = model.position.y - bounds.min.y + 0.003;
+    pose(f, 0);
+    falling.push(f);
   }
   function tick(dt) {
     for (let i = falling.length - 1; i >= 0; i--) {
       const f = falling[i],
         m = f.model;
-      const a = clamp((f.time += dt) / 0.64);
-      m.rotation.order = "YXZ";
-      m.rotation.x = -Math.PI * 0.5 * a * a;
-      m.position.y = 0.18 * a;
-      m.getObjectByName("armL").rotation.z = a * 0.52;
-      m.getObjectByName("armR").rotation.z = -a * 0.32;
-      if (a === 1) falling.splice(i, 1);
+      const a = clamp((f.time += dt) / 0.74);
+      const u = smooth(a * a);
+      pose(f, u);
+      m.position.y = f.height * u;
+      if (f.anchor) {
+        f.anchor.copy(m.localToWorld(new T.Vector3(0, 1, 0)));
+        f.anchor.y = Math.max(0.22, f.anchor.y);
+      }
+      if (a === 1) {
+        // Anchor the existing contact shadow to the ground beneath the torso.
+        const shadow = m.getObjectByName("shadow");
+        const centre = m.localToWorld(new T.Vector3(0, 0.92, 0));
+        centre.y = 0.025;
+        shadow.position.copy(m.worldToLocal(centre));
+        shadow.quaternion
+          .copy(m.quaternion)
+          .invert()
+          .multiply(new T.Quaternion().setFromAxisAngle(up, f.yaw + f.turn));
+        shadow.scale.set(1.65, 1, 2.7);
+        shadow.visible = true;
+        falling.splice(i, 1);
+      }
     }
     for (let i = bits.length - 1; i >= 0; i--) {
       const b = bits[i],

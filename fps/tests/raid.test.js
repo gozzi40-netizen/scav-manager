@@ -10,12 +10,13 @@ import {
 } from "../gameplay/raid.js";
 import { buildWorld } from "../world/depot.js";
 import { Scene } from "../vendor/three.module.min.js";
-test("Dossier obbligatorio e dieci secondi consecutivi", () => {
+test("Valigetta obbligatoria e dieci secondi consecutivi", () => {
   for (const exit of exits) {
     const s = { loot: false, hold: 0 };
     assert(!advance(s, ...exit, 12).won);
     advance(s, ...intel, 1);
-    assert(s.loot);
+    assert(!s.loot);
+    s.loot=true;
     assert(!advance(s, ...exit, 9).won);
     advance(s, ...spawn, 1);
     assert.equal(s.hold, 0);
