@@ -1,6 +1,80 @@
 # Diario artistico
 
-## A3 · Fucile e sentinelle · pronta per la revisione
+## A4 · Makarov PM e SKS · pronta per la revisione
+
+### Modifiche
+- **Makarov PM** — brunitura consumata, guancette brune zigrinate, carrello con mire solidali, caricatore estraibile con cartuccia visibile. Presa a due mani. Proporzioni reali aumentate del 15% per restare leggibile a 320 righe.
+- **SKS** — calcio e astina in legno segnato, copricanna, serbatoio fisso, otturatore con manetta a destra, baionetta ripiegata, lastrina da dieci colpi.
+- **Guardie** — `guard(1)` impugna la pistola a due mani e porta una fondina sulla coscia. `guard(2)` imbraccia l'SKS con bandoliera di cuoio. La pistola delle guardie è al 135% per leggersi nella nebbia.
+- **Mani** — dita articolate per i due modelli nuovi. Quelle di A3 non cambiano.
+- **File** — nuovi `models/makarov.js`, `models/sks.js`, `models/palette.js`. Quattro celle aggiunte in fondo all'atlante di `textures/gear.js`.
+
+### Interfaccia
+`weapon(id = 0)` e `guard(id = 0)` impostano `userData.weaponId`. Un ID sconosciuto ricade su 0. Senza argomenti geometrie, posizioni e texel sono identici ad A3, confrontati valore per valore. Un solo materiale per tutte le armi e le guardie.
+
+**Mira** — nessuna correzione: con la radice a (0; −0,104; −0,38) entrambe le mire cadono al centro dello schermo.
+
+### Posizioni e corse
+Coordinate locali dell'arma in metri. Le corse sono state provate con animazioni sostituite in memoria.
+
+| Makarov PM | Riposo | Corsa suggerita |
+| --- | --- | --- |
+| `bolt` (carrello) | 0; 0,074; −0,035 | +0,034 su Z |
+| `magazine` | 0; 0,004; 0,036 | fino a (0; −0,19; 0,086), lungo l'impugnatura |
+| `handL` | −0,02; 0; 0 | (−0,008; −0,05; 0,045) alla presa, poi segue il caricatore fino a (−0,008; −0,24; 0,095). Rotazione X +0,45 |
+| `handR` | 0; 0,005; 0,04 | ferma |
+| `muzzle` | 0; 0,074; −0,129 | — |
+| `ejection` | 0,017; 0,084; −0,03 | bossolo verso +X e +Y |
+
+| SKS | Riposo | Corsa suggerita |
+| --- | --- | --- |
+| `bolt` | 0; 0,05; −0,064 | +0,068 su Z, aperto per tutta la ricarica |
+| `clip`, invisibile | 0; 0,066; −0,036 | visibile da Y 0,166, scende a 0,066 in sede, poi a −0,032 mentre entrano i colpi, infine invisibile |
+| `handL` | 0; −0,03; −0,29 | (−0,05; 0,125; −0,028), poi Y 0,05 mentre preme. Rotazione X +0,75, Z −0,55 |
+| `magazine` | 0; −0,03; −0,11 | fisso |
+| `handR` | 0; −0,02; 0,05 | ferma |
+| `muzzle` | 0; 0,026; −0,64 | — |
+| `ejection` | 0,019; 0,06; −0,066 | bossolo verso +X e +Y |
+
+La rotazione X di `handL` deve essere positiva: con il segno di A3 l'avambraccio attraversa lo schermo.
+
+### Test e misure
+| Verifica | Esito |
+| --- | --- |
+| `node --test tests/*.test.js` | 26 su 26 |
+| `node tests/check-a4.js` | superato per i tre ID |
+| Guardie | 1,795–1,800 m, perni A3, tutte le mesh figlie dirette |
+| Area colpibile rispetto ad A3 | da −2% a +1% |
+| Abbattimento, sei prove per arma | sempre due colpi a segno |
+| Camminata e cinque cadute | nessuna parte sotto il suolo a fine caduta |
+| Silenziatore in mira | 5 mm sotto la linea sulla PM, 53 mm sull'SKS |
+| 1920×1080 e 844×390 emulato | nessun errore in console, nessuna richiesta esterna |
+
+| Costo | A3 | Makarov PM | SKS |
+| --- | --- | --- | --- |
+| Triangoli, arma in mano | 952 | 1.168 | 1.548 |
+| Triangoli, guardia | 990 | 954 | 1.106 |
+| Triangoli dallo spawn | 36.236 | 36.452 | 36.832 |
+| Draw call dallo spawn | 122 | 122 | 122 |
+
+Tempi in resa software fra 22 e 33 ms per tutte le versioni, con oscillazioni più grandi delle differenze: nessun costo misurabile.
+
+**Non verificato** — GPU reali, telefoni fisici, Safari, Firefox, mouse vero, raid completo con le armi nuove, dato che il motore non le seleziona ancora.
+
+### Limiti
+- Durante la caduta il corpo attraversa il suolo di 17 mm per qualche fotogramma. Succede anche con A3.
+- Nelle cadute supine l'SKS resta puntato verso l'alto, fino a 1,24 m. Con A3 arriva a 1,11 m.
+- Vista di fronte, la pistola delle guardie è quasi nascosta dalle mani. Si riconoscono dalla posa e dalla fondina.
+- Nella ricarica della PM l'inclinazione attuale della radice porta il caricatore fuori dall'inquadratura.
+
+### Richieste a Codex
+1. `animateGun` usa coordinate fisse di A3: con ID 1 e 2 sposterebbe mani e caricatore. Servono le tabelle qui sopra.
+2. `effects().fire` espelle i bossoli da un punto fisso: usare `ejection` quando esiste.
+3. Per la PM ridurre l'inclinazione della radice in ricarica, circa metà, così si vede il cambio del caricatore.
+
+Immagini in `models/schermate/`.
+
+## A3 · Fucile e sentinelle · integrata
 
 ### Modifiche
 - **Carabina originale** — castello petrolio, astina in legno nastrata, caricatore bachelite, calcio scheletrato, straccio arancio.

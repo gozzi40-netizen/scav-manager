@@ -15,6 +15,10 @@ export const cells = {
   boot: 9,
   stamped: 10,
   tape: 11,
+  blued: 12,
+  oldwood: 13,
+  bakelite: 14,
+  leather: 15,
 };
 
 export function gear(seed = 170) {
@@ -71,5 +75,30 @@ export function gear(seed = 170) {
     return 0.64 + m(x / 7, y / 7) * 0.14 + scratch + r() * 0.05;
   });
   paint(cells.tape, (x, y) => ((x + (y >> 2)) % 9 === 0 ? 0.5 : 0.84 + r() * 0.1));
+  // A4, aggiunte in coda: le celle di A3 restano identiche.
+  // Brunitura: quasi nera, spigoli lucidi e aloni bruni di usura
+  paint(cells.blued, (x, y) => {
+    const edge = y < 2 || y > 29 || x < 1 || x > 30 ? 0.34 : 0,
+      worn = m(x / 5, y / 6) > 0.7 ? 0.16 : 0,
+      scratch = n(x / 8, y * 1.9) > 0.88 ? 0.26 : 0;
+    return 0.5 + edge + worn + scratch + r() * 0.05;
+  });
+  // Legno di servizio: venatura lunga, ammaccature e tacche incise
+  paint(cells.oldwood, (x, y) => {
+    const grain = n(x / 10, y * 0.9) * 0.3,
+      dent = n(x / 2.5, y / 2.5) > 0.87 ? -0.24 : 0,
+      notch = x > 21 && x < 29 && x % 2 === 0 && y > 12 && y < 18 ? -0.32 : 0;
+    return 0.62 + grain + dent + notch + (m(x / 6, y / 6) > 0.72 ? 0.14 : 0);
+  });
+  // Guancette: zigrino a rombi consumato al centro, bordo liscio
+  paint(cells.bakelite, (x, y) => {
+    if (x < 3 || x > 28 || y < 3 || y > 28) return 0.9;
+    const rub = Math.hypot(x - 15.5, y - 17) < 6 + n(x / 3, y / 3) * 4;
+    return rub ? 0.86 + r() * 0.06 : (x + y) % 4 === 0 || (x - y + 32) % 4 === 0 ? 0.46 : 0.76;
+  });
+  paint(cells.leather, (x, y) => {
+    const stitch = (x === 2 || x === 29) && y % 3 ? 0.3 : 0;
+    return 0.6 + n(x / 4, y / 4) * 0.2 + stitch + (y > 28 ? 0.18 : 0) + r() * 0.05;
+  });
   return s.texture();
 }
