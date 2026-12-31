@@ -1,30 +1,34 @@
-# Claude · reparto artistico di Deposito 17
+# A4 · Makarov PM e SKS per Deposito 17
 
-Leggi README.md e DEVLOG.md, poi realizza **A3**. Il prototipo esiste già. L’utente vuole un extraction FPS originale, cupo e piovoso, con estetica PS1 e comandi desktop e touch. Rispondi in italiano.
+A1, A2 e A3 sono integrate. La consegna attiva è A4. Leggi README.md, DEVLOG.md e fps/ARTLOG.md. Rispondi in italiano.
 
-## Come iniziare
-1. Usa Claude Desktop in modalità Code, con accesso al clone del repository. Se hai solo la lettura web, consegna una patch applicabile dalla radice e specifica quali test hai potuto eseguire.
-2. Verifica `git status` e `git remote -v`. Conserva eventuali modifiche già presenti. Esegui `git fetch origin` e `git switch claude/a3-deposito-17`. Se il branch remoto manca, crealo da origin/main. Controlla la differenza rispetto a origin/main prima di modificare file.
-3. Leggi fps/world/depot.js, fps/engine/main.js, fps/gameplay/raid.js e fps/tests/raid.test.js. Avvia il server del README, osserva l’inquadratura iniziale e prova il percorso.
-4. Modifica solo **fps/world/**, **fps/models/**, **fps/textures/** e **fps/ARTLOG.md**. Scrivi in ARTLOG cosa hai cambiato, test, rischi e richieste al motore. Mantieni separati gestionale e FPS. Non modificare la radice, engine, gameplay, audio, vendor o tests.
-5. Con autorizzazione di scrittura fai commit sul tuo branch, push e apri una PR verso main. Includi schermate prima/dopo da spawn e interno, test e misure. Lascia merge e deploy a Codex. Niente force push, credenziali o deploy autonomi.
+## Avvio
 
-## A1 · Completata — Magazzino 17 e piazzale
-Rifinisci il capannone esistente con lamiere rigate, vernice scrostata, numero 17 bianco a stencil, lampada ambra sull’ingresso, travi a vista, scaffali, pallet, casse e segnaletica industriale. Aggiungi asfalto bagnato, pozzanghere irregolari con riflessi simulati e tracce di gomme. Mantieni leggibili dossier, sagome e varchi. La prima PR deve essere giocabile con il motore corrente. Riusa la scatola di supporto al dossier che il motore crea già.
+Controlla git status e git remote -v. Conserva ogni modifica locale. Esegui git fetch origin e passa al ramo claude/a4-makarov-sks con git switch --track origin/claude/a4-makarov-sks se manca in locale. Se esiste già, usa git switch claude/a4-makarov-sks. Controlla la differenza rispetto a origin/main.
 
-## A2 · Integrata
-A2 è già in main. Per A3 mantieni invariati ambiente e collisioni.
+Studia fps/models/actors.js, fps/engine/main.js, fps/engine/motion.js, fps/gameplay/campaign.js e fps/tests/check-a4.js. Modifica soltanto fps/models/, fps/textures/ e fps/ARTLOG.md. Usa risorse originali locali e Three.js già incluso. Lascia invariati ambiente, salvataggi, audio, motore, test e gestionale.
 
-## A3 · Modelli (ora)
-Sostituisci fucile provvisorio con un modello originale, mani guantate e mirino. Guardie con uniforme consumata e fascia arancio, visibili nella nebbia. Conserva dimensioni e pivot. Agganci approvati da Codex in [ARTLOG](fps/ARTLOG.md#agganci-a3). Procedi senza ulteriori conferme.
-Mantieni le funzioni weapon() e guard() in fps/models/actors.js. Le mesh colpibili delle guardie devono essere figlie dirette del modello per il rilevamento dei colpi.
+## Modelli da consegnare
 
-## Contratto tecnico v1
-- Import relativo da ../vendor/three.module.min.js. JavaScript ES modules, risorse locali, nessuna dipendenza esterna. Esporta buildWorld({scene,box}) da fps/world/depot.js. Costruisci una volta e restituisci facoltativamente (elapsedSeconds,deltaSeconds)=>void. Non creare altri renderer o loop.
-- box(x,y,z,w,h,d,materialOrColor,solid=true) aggiunge un Mesh alla scena e lo restituisce. Centro e dimensioni in metri. Un solido blocca giocatore, vista e proiettili. Per tetti, lampade e suolo passa false. Gli ostacoli ruotati richiedono più box allineati. I mesh aggiunti direttamente a scene sono decorativi. Mantieni il mondo costruibile anche nei test Node senza document o window.
-- Asse Y verticale, terreno y=0, camera a 1,65 m verso −Z, raggio giocatore 0,34 m. Perimetro x,z ±32. Spawn (0,18), facciata z=6 con varco x da −12 a −4, dossier (−9,−3), uscite (−25,−25) e (25,−23). Lascia liberi 2 m attorno a uscite e percorsi larghi almeno 1,5 m. Pattuglie in gameplay/raid.js oscillano di ±1,8 m lungo X.
-- In fps/models/actors.js mantieni weapon() e guard() sincrone. Restituisci THREE.Group nuovo a ogni chiamata. Fucile verso −Z, origine sull’impugnatura. Guardia alta 1,8 m, piedi all’origine, fronte +Z. I mesh colpibili devono essere figli diretti del gruppo guardia per il raycast attuale.
-- Estetica PS1. Texture 32–128 px con NearestFilter, metallo blu petrolio, verde pino, rosso ossido, luci calde. La scena è già renderizzata a 320 pixel verticali. Preferisci geometrie condivise e InstancedMesh. Obiettivi indicativi dalla posizione iniziale sotto 250 draw call e 60 mila triangoli. Evita allocazioni nel loop. Solo asset originali o con licenza documentata.
+- Makarov PM compatta, metallo brunito, impugnatura marrone consumata, carrello distinto e caricatore estraibile. Due mani guantate in presa da pistola.
+- SKS con calcio e astina in legno segnato, canna lunga, otturatore separato, serbatoio fisso e lastrina animabile dall’alto. Mano di supporto sull’astina.
+- Per entrambe crea anche la variante delle guardie, semplificata ma riconoscibile. Adatta le braccia all’impugnatura. Mantieni lo stile PS1 di A3, silhouette leggibile in nebbia, texture pixel originali e materiali condivisi. Nessuna risorsa estratta da altri giochi.
 
-## Accettazione
-Esegui i test del README. Verifica ingresso, dossier, entrambe le uscite e ostacoli. Prova a 1280×720 e 844×390, controlla console, caricamento da /fps/ e visibilità dei bersagli. Nessun asset remoto, nessuna modifica al gestionale. Indica esplicitamente le verifiche non eseguite.
+## Interfaccia concordata
+
+In fps/models/actors.js estendi le due funzioni sincrone weapon(id = 0) e guard(id = 0). Usa gli ID numerici del gestionale, 0 per il modello attuale AK-74, 1 per Makarov PM e 2 per SKS. Le chiamate senza argomenti devono continuare a funzionare esattamente come in A3. Ogni chiamata restituisce un nuovo THREE.Group. Imposta userData.weaponId sulla radice di entrambe le funzioni. Includi l’ID nelle chiavi della cache per le geometrie che cambiano.
+
+Per il giocatore usa metri, asse Y in alto, arma verso −Z, origine sull’impugnatura. Figli diretti univoci body, handL, handR, magazine, bolt e muzzle. Per la PM il nodo bolt rappresenta il carrello. Per SKS aggiungi clip, inizialmente invisibile sopra il castello, e mantieni magazine fisso. Muzzle è un Object3D all’estremità della canna con asse locale −Z, usato da lampo, fumo e accessori. Aggiungi ai due nuovi modelli un Object3D ejection per l’uscita dei bossoli. Documenta in ARTLOG le posizioni di riposo e le corse locali suggerite. In mira il motore posiziona la radice a (0, −0.104, −0.38) rispetto alla camera. Allinea i mirini al centro o indica la correzione esatta per modello.
+
+Per le guardie mantieni altezza 1,8 m, piedi all’origine e fronte +Z. Conserva torso, head, armL, armR, legL, legR e shadow con i perni A3. Integra l’arma nella geometria di armR. Tutte le mesh colpibili devono essere figlie dirette della radice per il raycast. Verifica camminata e cinque pose di caduta.
+
+## Verifica e consegna
+
+Dalla cartella fps esegui entrambi i comandi.
+
+    node --test tests/*.test.js
+    node tests/check-a4.js
+
+Il secondo controllo richiede i nuovi modelli. Per le anteprime usa una scena di prova temporanea esterna al commit o sostituzioni locali in memoria. Il motore attuale chiama ancora weapon() e guard() senza ID e usa coordinate animate specifiche di A3. Codex collegherà selezione, animazioni, audio e comportamento dopo la consegna.
+
+Prova almeno 1920×1080 e 844×390. Documenta nel diario artistico difetti, eventuali limiti di prova e costo grafico rispetto ad A3. Allega alla PR immagini di ciascuna arma a riposo, in mira e sulle guardie. Fai commit sul ramo dedicato, push e apri una PR verso main. Lascia merge e pubblicazione a Codex.
