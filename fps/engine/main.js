@@ -809,6 +809,11 @@ function update(dt) {
               ? " · " + tools[bag.tool]
               : "")
         : "";
+  const injury = body.bleed
+    ? body.hp <= 10 ? "critical" : "bleeding"
+    : body.hits === 2 ? "stable" : body.hits ? "light" : "";
+  const hud = $("#hud");
+  if (hud.dataset.wound !== injury) hud.dataset.wound = injury;
   $("#blood").textContent = body.bleed
     ? "GRAVE · EMORRAGIA · B / H"
     : body.hits === 2

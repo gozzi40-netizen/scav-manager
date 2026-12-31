@@ -571,6 +571,51 @@
         top: 40%;
       }
     }
+    #hud::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .45s ease-out;
+      background: linear-gradient(90deg, #ba1016, #85051380 6%, transparent 20% 80%, #85051380 94%, #ba1016);
+    }
+    #hud[data-wound="light"]::before {
+      opacity: .33;
+      animation: woundPulse 2.4s ease-in-out infinite;
+    }
+    #hud:is([data-wound="bleeding"], [data-wound="critical"], [data-wound="stable"])::before {
+      background:
+        radial-gradient(ellipse closest-side, transparent 56%, #75000c44 82%, #a30616a8 106%, #300008ed 139%),
+        linear-gradient(90deg, #be0615ba, transparent 25% 75%, #be0615ba);
+      opacity: .38;
+    }
+    #hud:is([data-wound="bleeding"], [data-wound="critical"])::before {
+      opacity: .72;
+      animation: bloodBeat 1.35s ease-in-out infinite;
+    }
+    #hud[data-wound="critical"]::before {
+      animation-duration: 1.05s;
+      box-shadow: inset 0 0 12vmin 3vmin #210006;
+    }
+    #hud:is([data-wound="bleeding"], [data-wound="critical"]) #blood {
+      background: #510711ed;
+      color: #ffe2db;
+    }
+    @keyframes woundPulse {
+      0%, 100% { opacity: .18; }
+      42% { opacity: .49; }
+    }
+    @keyframes bloodBeat {
+      0%, 100% { opacity: .49; }
+      13% { opacity: .96; }
+      26% { opacity: .63; }
+      39% { opacity: .85; }
+      78% { opacity: .49; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #hud[data-wound]::before { animation: none !important; transition: none; }
+    }
   </style>
   <canvas></canvas>
   <div id="hud">
@@ -662,5 +707,5 @@
     </div>
     <button id="play" disabled>CARICAMENTO</button>
   </section>
-  <script type="module" src="./engine/main.js?v=12"></script>
+  <script type="module" src="./engine/main.js?v=13"></script>
 </html>
