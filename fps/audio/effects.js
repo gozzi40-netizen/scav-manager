@@ -16,7 +16,7 @@ export function enable() {
 export function mute(value) {
   if (ctx) out.gain.setTargetAtTime(value ? 0 : 0.5, ctx.currentTime, 0.012);
 }
-function burst(freq, duration, volume, delay = 0, attack = 0.004) {
+function burst(freq, duration, volume, delay = 0, attack = 0.004, pan = 0) {
   if (!ctx) return;
   const t = ctx.currentTime + delay,
     src = ctx.createBufferSource(),
@@ -28,17 +28,22 @@ function burst(freq, duration, volume, delay = 0, attack = 0.004) {
   gain.gain.setValueAtTime(0, t);
   gain.gain.linearRampToValueAtTime(volume, t + attack);
   gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
-  src.connect(filter).connect(gain).connect(out);
+  src.connect(filter).connect(gain);
+  if (pan && ctx.createStereoPanner) {
+    const node = ctx.createStereoPanner();
+    node.pan.value = Math.min(1, Math.max(-1, pan));
+    gain.connect(node).connect(out);
+  } else gain.connect(out);
   src.start(t, Math.random() * (1 - duration), duration);
 }
-export function shot(level = 1) {
-  burst(6800, 0.11, 0.84 * level);
-  burst(410, 0.56, 2 * level);
-  burst(1600, 0.38, 0.32 * level, 0.09);
+export function shot(level = 1, pan = 0) {
+  burst(6800, 0.11, 0.84 * level, 0, 0.004, pan);
+  burst(410, 0.56, 2 * level, 0, 0.004, pan);
+  burst(1600, 0.38, 0.32 * level, 0.09, 0.004, pan);
 }
-export function step(speed) {
-  burst(430, 0.21, 0.65 * speed);
-  burst(3100, 0.13, 0.16 * speed, 0.032);
+export function step(speed, pan = 0) {
+  burst(430, 0.21, 0.65 * speed, 0, 0.004, pan);
+  burst(3100, 0.13, 0.16 * speed, 0.032, 0.004, pan);
 }
 export function breathe() {
   burst(1200, 0.81, 0.24, 0, 0.26);
@@ -47,4 +52,9 @@ export function breathe() {
 export function click() {
   burst(5300, 0.09, 0.38);
   burst(1800, 0.13, 0.35, 0.048);
+}
+
+export function radio(pan) {
+  burst(2850, 0.14, 0.32, 0, 0.008, pan);
+  burst(1650, 0.29, 0.26, 0.12, 0.02, pan);
 }

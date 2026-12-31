@@ -1,3 +1,5 @@
+import { deploy, decide, report } from "../gameplay/tactics.js";
+import { animateGun, gait, effects } from "./motion.js";
 import { controls, qualityStep } from "./mobile.js?v=6";
 import {
   capacity,
@@ -15,8 +17,8 @@ import {
   advanceCare,
 } from "../gameplay/survival.js?v=7";
 import { overhead } from "./cover.js";
-import * as fx from "../audio/effects.js";
-import { pace, hear, track, enemyShot } from "../gameplay/combat.js?v=8";
+import * as fx from "../audio/effects.js?v=10";
+import { pace, hear, track, enemyShot } from "../gameplay/combat.js?v=10";
 import * as T from "../vendor/three.module.min.js";
 import { buildWorld } from "../world/depot.js";
 import { weapon, guard } from "../models/actors.js";
@@ -151,6 +153,17 @@ const guards = patrols().map(([x, z]) => {
   model.position.set(x, 0, z);
   return { model, x, z, hp: 2 };
 });
+deploy(guards);
+const visuals = effects(scene, gun);
+const collides = (x, z) => blocked(walls, x, z);
+const coverRay = new T.Raycaster();
+function screened(from, to) {
+  const start = new T.Vector3(from.x, 1.4, from.z);
+  const line = new T.Vector3(to.x, 1.4, to.z).sub(start);
+  coverRay.far = line.length();
+  coverRay.set(start, line.normalize());
+  return coverRay.intersectObjects(solids, false).length > 0;
+}
 const file = box(
   intel[0],
   0.83,
@@ -415,18 +428,22 @@ function shoot() {
     true,
   )[0];
   const g = guards.find((g) => hit && hit.object.parent === g.model);
+  visuals.fire(g ? null : hit, attachment === "suppressor");
   if (g) {
+    g.last = { x: pos.x, z: pos.z };
+    g.until = t + 12;
     $("#dot").style.background = "orange";
     if (--g.hp === 0) {
       const { x, z } = g.model.position;
       kills++;
-      cache(x, z, "Sacca della guardia " + kills, {
+      const loot = cache(x, z, "Corpo della guardia " + kills, {
         reserve: 12,
         kits: +(kills === 2),
         bandages: +(kills !== 2),
         [kills === 1 ? "chip" : kills === 2 ? "optic" : "watch"]: 1,
       });
-      scene.remove(g.model);
+      loot.mesh.visible = false;
+      visuals.fall(g.model);
       guards.splice(guards.indexOf(g), 1);
     }
   }
@@ -554,6 +571,7 @@ document.onpointerlockchange = () => {
 let nextHud = 0;
 function update(dt) {
   t += dt;
+  visuals.tick(dt);
   if (advanceCare(body, dt)) {
     fx.click();
     notify("Cura completata");
@@ -598,7 +616,7 @@ function update(dt) {
     15,
     dt,
   );
-  if (stamina.energy < 40 && t >= breath) {
+  if ((stamina.energy < 40 || body.hits === 2) && t >= breath) {
     fx.breathe();
     breath = t + 1.65;
   }
@@ -615,9 +633,22 @@ function update(dt) {
     const p = g.model.position;
     const beforeX = p.x,
       beforeZ = p.z;
-    track(g, t, dt, (x, z) => blocked(walls, x, z));
+    decide(g, t, dt, collides, screened);
+    if (!g.treating) track(g, t, dt, collides);
+    const travel = Math.hypot(p.x - beforeX, p.z - beforeZ);
+    gait(g, travel, dt);
+    const range = Math.hypot(p.x - pos.x, p.z - pos.z);
+    const pan =
+      ((p.x - pos.x) * Math.cos(yaw) - (p.z - pos.z) * Math.sin(yaw)) /
+      Math.max(0.01, range);
+    g.steps = (g.steps || 0) + travel;
+    if (g.steps > 1.3) {
+      g.steps = 0;
+      if (range < 15) fx.step(0.85 * (1 - range / 15), pan);
+    }
     const looking = t < g.until ? g.last : null;
-    if (looking) g.model.lookAt(looking.x, 0, looking.z);
+    if (g.ambush && !looking) g.model.lookAt(0, 0, 0);
+    else if (looking) g.model.lookAt(looking.x, 0, looking.z);
     else if (p.x !== beforeX || p.z !== beforeZ)
       g.model.lookAt(2 * p.x - beforeX, 0, 2 * p.z - beforeZ);
     const origin = p.clone();
@@ -637,8 +668,10 @@ function update(dt) {
       g.last = { x: pos.x, z: pos.z };
       g.until = t + 10;
       g.model.lookAt(pos.x, 0, pos.z);
+      if (report(g, guards, t)) fx.radio(pan);
       const shot = enemyShot(g, t, distance);
-      if (shot) fx.shot(0.65 - distance * 0.02);
+      if (shot) g.kick = 0.18;
+      if (shot) fx.shot(0.65 - distance * 0.02, pan);
       if (shot?.hit) {
         wound(body);
         $("#hud").animate(
@@ -731,15 +764,16 @@ renderer.setAnimationLoop(() => {
   }
   if (playing) update(dt);
   rain.setDrawRange(0, height === 192 ? 250 : height === 256 ? 420 : 600);
-  const drop = body.action ? 1 : Math.sin((Math.PI * reloading) / 1.35);
+  animateGun(gun, reloading, kick);
+  const drop = body.action ? 1 : 0.55 * Math.sin((Math.PI * reloading) / 1.35);
   const sway = (1 - ads) * Math.sin(t * 3) * 0.003;
   gun.position.set(
     (0.16 + sway) * (1 - ads),
-    -0.16 + 0.056 * ads + sway - drop * 0.15,
+    -0.16 + 0.056 * ads + sway - drop * 0.055,
     -0.38 + kick * 0.35 + drop * 0.06,
   );
   gun.rotation.set(
-    kick + drop * 0.48,
+    kick + drop * 0.24,
     0.16 * (1 - ads) + drop * 0.38,
     drop * 0.87,
   );

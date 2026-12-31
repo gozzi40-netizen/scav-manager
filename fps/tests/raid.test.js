@@ -51,5 +51,6 @@ test("Percorsi accessibili dal punto di ingresso", () => {
       assert(Math.hypot(x - spawn[0], z - spawn[1]) > 16);
     }
   }
-  for (const target of [intel, ...exits]) assert(seen.has(target.join(",")));
+  for (const target of [intel, ...exits, [-20, -21], [20, -19]])
+    assert(seen.has(target.join(",")));
 });

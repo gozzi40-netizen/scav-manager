@@ -2,9 +2,10 @@
 
 [Gioca a Deposito 17](https://gozzi40-netizen.github.io/scav-manager/fps/) · [Gestionale](https://gozzi40-netizen.github.io/scav-manager/) · [Istruzioni Claude](CLAUDE.md) · [Registro](DEVLOG.md)
 
-**Claude Desktop / Code** — Inizia da [CLAUDE.md](CLAUDE.md). A2 è integrata. Per A3 usa `claude/a3-deposito-17` da `origin/main`.
+**Grafica** — Consegne A1–A3 integrate. I modelli attuali hanno gli agganci per le animazioni. Nessuna nuova consegna richiesta.
 
-## Sessione 5 · comandi touch e prestazioni
+## Sessioni 9 e 10 · Animazioni e squadre
+Due squadre di due o tre guardie possono avanzare, ripararsi o aggirarti. Il rumore allerta secondo la volata scelta. In caso di avvistamento, una guardia può comunicare la posizione ai compagni entro 22 metri. I feriti possono curarsi una volta, in tre secondi dietro una copertura. Nel 40% dei raid una sentinella parte vicino a una delle due uscite. Premi **E** vicino al corpo per saccheggiarlo.
 Nel magazzino a sinistra cerca il dossier arancione. Avvicinati per raccoglierlo. La freccia indica la direzione relativa del bersaglio, anche attraverso i muri. Raggiungi una delle due luci verdi e resta nel raggio di due metri per dieci secondi. Da 4 a 6 sentinelle cambiano posizione a ogni raid. Primo colpo lieve, secondo grave con emorragia o letale (20%), terzo letale. La benda arresta il sangue. Il kit riduce le ferite di un livello.
 Prima del raid scegli la volata. A ogni sparo si muovono verso il punto di origine tutte le guardie vive con canna libera, il 50% più vicino con compensatore o il 30% più vicino con silenziatore. Le percentuali sono arrotondate al numero intero più vicino, con almeno una guardia se presente. Chi ti vede può sparare comunque. Il compensatore riduce il rinculo del 35%.
 

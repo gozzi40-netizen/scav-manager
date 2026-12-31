@@ -23,3 +23,6 @@ Inventario con peso, trasferimenti parziali, recupero ambientale e riepilogo di 
 
 ## S05 · Mobile e A2
 Integrata la PR #2. Joystick dinamico, mira durante il fuoco, pausa in background e qualità automatica con tre livelli. Dodici test Node superati. Resta da verificare la fluidità su telefoni fisici. Prossima consegna grafica A3.
+
+## S09 e S10 · Animazioni e squadre
+Ricarica, otturatore, bossoli, fumo, impatti, movimento e caduta con inventario sul corpo. Audio stereo per passi e spari nemici, segnale radio e respiro da ferito grave. Squadre, coperture, aggiramenti, cure e imboscate. 21 test Node e prova controllata su Chromium desktop. Caduta animata senza simulazione fisica delle collisioni del corpo. La sessione 11 è esclusa.

@@ -36,11 +36,12 @@ export function enemyShot(g, now, distance, random = Math.random) {
 export function investigate(g, t, dt, collides) {
   const p = g.model.position,
     alert = t < g.until;
-  const goal = alert ? g.last : { x: g.x + Math.sin(t) * 1.8, z: g.z };
+  const goal =
+    g.order ?? (alert ? g.last : { x: g.x + Math.sin(t) * 1.8, z: g.z });
   const dx = goal.x - p.x,
     dz = goal.z - p.z,
     d = Math.hypot(dx, dz);
-  if (d < (alert ? (g.sees ? 4 : 1.6) : 0.05)) return;
+  if (d < (g.order ? 0.3 : alert ? (g.sees ? 4 : 1.6) : 0.05)) return;
   const f = Math.min(1, (dt * (alert ? 3.35 : 1.9)) / d);
   if (!collides(p.x + dx * f, p.z)) p.x += dx * f;
   if (!collides(p.x, p.z + dz * f)) p.z += dz * f;
@@ -84,11 +85,11 @@ export function route(start, goal, blocked) {
 }
 export function track(g, t, dt, collides) {
   const p = g.model.position;
-  if (g.sees && Math.hypot(g.last.x - p.x, g.last.z - p.z) <= 4) {
+  if (!g.order && g.sees && Math.hypot(g.last.x - p.x, g.last.z - p.z) <= 4) {
     g.path = null;
     return;
   }
-  const goal = t < g.until ? g.last : g;
+  const goal = g.order ?? (t < g.until ? g.last : g);
   if (
     g.path?.length &&
     Math.hypot(g.destination.x - goal.x, g.destination.z - goal.z) > 0.75
@@ -117,7 +118,7 @@ export function track(g, t, dt, collides) {
   if (
     t >= (g.retry ?? 0) &&
     Math.hypot(p.x - x, p.z - z) < dt * 0.6 &&
-    Math.hypot(goal.x - x, goal.z - z) > 2.1
+    Math.hypot(goal.x - x, goal.z - z) > (g.order ? 0.35 : 2.1)
   ) {
     g.destination = goal;
     g.retry = t + 1.5;
