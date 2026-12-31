@@ -1,5 +1,5 @@
 import { deploy, decide, report } from "../gameplay/tactics.js";
-import { animateGun, gait, effects } from "./motion.js";
+import { animateGun, gait, effects, face } from "./motion.js?v=10.1";
 import { controls, qualityStep } from "./mobile.js?v=6";
 import {
   capacity,
@@ -647,10 +647,10 @@ function update(dt) {
       if (range < 15) fx.step(0.85 * (1 - range / 15), pan);
     }
     const looking = t < g.until ? g.last : null;
-    if (g.ambush && !looking) g.model.lookAt(0, 0, 0);
-    else if (looking) g.model.lookAt(looking.x, 0, looking.z);
+    if (g.ambush && !looking) face(g.model, 0, 0);
+    else if (looking) face(g.model, looking.x, looking.z);
     else if (p.x !== beforeX || p.z !== beforeZ)
-      g.model.lookAt(2 * p.x - beforeX, 0, 2 * p.z - beforeZ);
+      face(g.model, 2 * p.x - beforeX, 2 * p.z - beforeZ);
     const origin = p.clone();
     origin.y = 1.45;
     const distance = origin.distanceTo(pos);
@@ -667,7 +667,7 @@ function update(dt) {
     if (g.sees) {
       g.last = { x: pos.x, z: pos.z };
       g.until = t + 10;
-      g.model.lookAt(pos.x, 0, pos.z);
+      face(g.model, pos.x, pos.z);
       if (report(g, guards, t)) fx.radio(pan);
       const shot = enemyShot(g, t, distance);
       if (shot) g.kick = 0.18;

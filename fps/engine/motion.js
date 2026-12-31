@@ -26,6 +26,12 @@ export function animateGun(gun, reload, kick) {
         Math.sin(clamp((u - 0.75) / 0.2) * Math.PI),
       );
 }
+// Only yaw the live model. A ground-level lookAt target pitches it on short steps.
+export function face(model, x, z) {
+  const dx = x - model.position.x, dz = z - model.position.z;
+  if (dx * dx + dz * dz < 1e-12) return;
+  model.rotation.set(0, Math.atan2(dx, dz), 0, "YXZ");
+}
 export function gait(g, d, dt) {
   const m = g.model;
   g.stride = (g.stride || 0) + d * 4.6;
@@ -33,7 +39,7 @@ export function gait(g, d, dt) {
     Math.sin(g.stride) * Math.min(0.62, (d / Math.max(0.001, dt)) * 0.2);
   m.getObjectByName("legL").rotation.x = walk;
   m.getObjectByName("legR").rotation.x = -walk;
-  m.position.y = 0.045 * Math.abs(walk);
+  m.position.y = 0;
   const arms =
     (g.treating ? 0.85 : g.sees ? -0.07 : 0.26) +
     0.08 * Math.abs(walk) -
