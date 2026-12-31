@@ -1,6 +1,6 @@
 # A4 · Makarov PM e SKS per Deposito 17
 
-A1, A2 e A3 sono integrate. La consegna attiva è A4. Leggi README.md, DEVLOG.md e fps/ARTLOG.md. Rispondi in italiano.
+A1–A4 integrate. Le istruzioni sotto documentano la consegna conclusa. Attendi una nuova consegna prima di modificare i modelli.
 
 ## Avvio
 

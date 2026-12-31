@@ -29,3 +29,7 @@ Ricarica, otturatore, bossoli, fumo, impatti, movimento e caduta con inventario 
 
 ## Campagna · Deposito 17
 Scelta dello scav da Comando e Operazioni, prenotazione delle scorte, passaggio al motore FPS e ricevuta monouso. Il rapporto aggiorna carriera, squadra, inventario e memoriale. I raid interrotti ripartono dalla dotazione iniziale. I profili arma usano un modello condiviso. Test con salvataggi isolati e risultati simulati in Chromium.
+
+## A4 integrata · Deposito 17
+
+Armi da gameplay/weapons.js, selezione libera in allenamento e vincolata in campagna. Le guardie ruotano tra i tre modelli. Ricariche specifiche, suono e dispersione per arma. Controlli con node --test tests/*.test.js e node tests/check-a4.js dalla directory fps.

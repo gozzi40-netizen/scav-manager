@@ -2,8 +2,8 @@
 // ID del gestionale: 0 carabina di A3 (AK-74), 1 Makarov PM, 2 SKS.
 // Agganci concordati in ARTLOG: fucile magazine/bolt/muzzle, guardia armL/armR/legL/legR.
 import * as T from "../vendor/three.module.min.js";
-import { Sculpt } from "./sculpt.js";
-import { gear } from "../textures/gear.js";
+import { Sculpt } from "./sculpt.js?v=15";
+import { gear } from "../textures/gear.js?v=15";
 import {
   CUFF,
   DARK,

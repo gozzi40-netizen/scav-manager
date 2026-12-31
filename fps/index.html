@@ -679,7 +679,8 @@
     </p>
     <div id="iosTip" hidden>Per giocare senza barre, scegli Condividi → Aggiungi alla schermata Home e apri il gioco dall’icona.</div>
     <div id="prefs">
-      <label style="flex-basis:100%">Carabina
+      <label>Arma <select id="weapon"></select></label>
+      <label>Volata
         <select id="attachment">
           <option value="bare">Canna libera · allerta 100%</option>
           <option value="brake">Compensatore · 50% · rinculo −35%</option>
@@ -712,5 +713,5 @@
     <button id="play" disabled>CARICAMENTO</button>
     <button id="home" onclick="location.replace('../')">Scav Manager</button></div>
   </section>
-  <script type="module" src="./engine/main.js?v=14"></script>
+  <script type="module" src="./engine/main.js?v=15"></script>
 </html>

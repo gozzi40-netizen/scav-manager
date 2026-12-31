@@ -1,9 +1,14 @@
-import { readRaid, commit, profile } from "../gameplay/campaign.js";
+import { weapons } from "../gameplay/weapons.js";
+import { readRaid, commit, profile } from "../gameplay/campaign.js?v=15";
 const raidId = new URLSearchParams(location.search).get("raid");
 const campaign = raidId ? readRaid(localStorage, raidId) : null;
 const loadout = campaign ? profile(campaign) : null;
 let run = campaign?.f.run;
-const mag = loadout?.mag ?? 24;
+let weaponId = campaign?.u.g[0] ?? 0;
+let spec = weapons[weaponId],
+  mag = spec.size,
+  triggerHeld = false,
+  nextAuto = 0;
 if (raidId && !campaign) {
   location.replace("../");
   throw Error("Spedizione già chiusa");
@@ -11,7 +16,7 @@ if (raidId && !campaign) {
 import { tools, distribute, collect, unlock } from "../gameplay/security.js";
 import { vault } from "../world/vault.js";
 import { deploy, decide, report } from "../gameplay/tactics.js";
-import { animateGun, gait, effects, face } from "./motion.js?v=12";
+import { animateGun, gait, effects, face } from "./motion.js?v=15";
 import { controls, qualityStep } from "./mobile.js?v=6";
 import {
   capacity,
@@ -29,11 +34,11 @@ import {
   advanceCare,
 } from "../gameplay/survival.js?v=7";
 import { overhead } from "./cover.js";
-import * as fx from "../audio/effects.js?v=10";
+import * as fx from "../audio/effects.js?v=15";
 import { pace, hear, track, enemyShot } from "../gameplay/combat.js?v=10";
 import * as T from "../vendor/three.module.min.js";
 import { buildWorld } from "../world/depot.js";
-import { weapon, guard } from "../models/actors.js";
+import { weapon, guard } from "../models/actors.js?v=15";
 import {
   spawn,
   intel,
@@ -129,7 +134,7 @@ if (desktop) {
     }
   });
 }
-const gun = weapon();
+let gun = weapon(weaponId);
 camera.add(gun);
 let attachment = "bare";
 function equip() {
@@ -182,8 +187,9 @@ function toggle(id) {
 for (const id of ["low", "run", "aim", "lamp", "sound"])
   $("#" + id).onclick = () => toggle(id);
 
-const guards = patrols().map(([x, z]) => {
-  const model = guard();
+const offset = Math.floor(Math.random() * 3);
+const guards = patrols().map(([x, z], i) => {
+  const model = guard((i + offset) % 3);
   scene.add(model);
   model.position.set(x, 0, z);
   return { model, x, z, hp: 2 };
@@ -244,6 +250,27 @@ const pos = camera.position;
 const body = patient(),
   bags = [];
 body.reserve = 96 - mag;
+const selector = $("#weapon");
+for (const [id, w] of weapons.entries())
+  selector.add(
+    new Option(
+      w.name + " · " + w.size + " · " + (w.auto ? "Auto" : "Singolo"),
+      id,
+    ),
+  );
+selector.value = weaponId;
+selector.disabled = !!campaign;
+selector.onchange = () => {
+  if (campaign || !firstStart) return;
+  weaponId = Number(selector.value);
+  spec = weapons[weaponId];
+  mag = spec.size;
+  ammo = mag;
+  body.reserve = 96 - mag;
+  camera.remove(gun);
+  gun = weapon(weaponId);
+  camera.add(gun);
+};
 if (campaign) {
   body.limit = loadout.limit;
   body.kits = loadout.kit;
@@ -399,6 +426,7 @@ function openPack(bag) {
   source = bag;
   for (const key in keys) keys[key] = 0;
   stick = [0, 0];
+  triggerHeld = false;
   resetTouch();
   aiming = sprint = false;
   if (source && !source.opened) {
@@ -548,7 +576,7 @@ function end(win) {
 }
 function reload() {
   if (playing && !body.action && ammo < mag && body.reserve && !reloading) {
-    reloading = 1.35;
+    reloading = spec.reload;
     fx.click();
   }
 }
@@ -556,27 +584,34 @@ function shoot() {
   if (!playing || body.action || reloading || kick > 0.06) return;
   if (!ammo) return reload();
   ammo--;
-  fx.shot(attachment === "suppressor" ? 0.22 : 1);
+  fx.shot(spec.volume * (attachment === "suppressor" ? 0.22 : 1), 0, weaponId);
   hear(guards, pos, t, attachment);
   const impulse =
     (attachment === "brake" ? 0.65 : 1) *
     (1 - 0.48 * ads) *
     (crouched ? 0.7 : 1) *
     (1 + recoil * 6) *
-    (loadout?.recoil ?? 1);
+    (loadout?.recoil ?? spec.recoil);
   const lift = Math.min(1.35 - camera.rotation.x, impulse * 0.038);
   camera.updateMatrixWorld();
   camera.rotation.x += lift;
   recoil += lift;
   camera.rotation.y += (Math.random() - 0.5) * 0.021 * impulse;
   kick = 0.15;
-  ray.setFromCamera({ x: 0, y: 0 }, camera);
+  const dispersion = spec.spread * (1 - 0.85 * ads) * (crouched ? 0.7 : 1);
+  ray.setFromCamera(
+    {
+      x: ((Math.random() * 2 - 1) * dispersion) / camera.aspect,
+      y: (Math.random() * 2 - 1) * dispersion,
+    },
+    camera,
+  );
   const hit = ray.intersectObjects(
     [...solids, ...guards.map((g) => g.model)],
     true,
   )[0];
   const g = guards.find((g) => hit && hit.object.parent === g.model);
-  visuals.fire(g ? null : hit, attachment === "suppressor");
+  visuals.fire(g ? null : hit, attachment === "suppressor", gun);
   if (g) {
     g.last = { x: pos.x, z: pos.z };
     g.until = t + 12;
@@ -632,6 +667,7 @@ onblur = () => {
   for (const k in keys) keys[k] = 0;
   stick = [0, 0];
   aiming = sprint = false;
+  triggerHeld = false;
   resetTouch();
   if (playing) {
     playing = false;
@@ -645,11 +681,16 @@ onmousemove = (e) => {
 };
 canvas.oncontextmenu = (e) => e.preventDefault();
 onmouseup = (e) => {
+  if (!e.button) triggerHeld = false;
   if (e.button === 2) aiming = false;
 };
 canvas.onmousedown = (e) => {
   if (e.button === 2 && playing) aiming = true;
-  if (!e.button && !e.sourceCapabilities?.firesTouchEvents) shoot();
+  if (playing && !e.button && !e.sourceCapabilities?.firesTouchEvents) {
+    triggerHeld = spec.auto;
+    nextAuto = t + 0.16;
+    shoot();
+  }
 };
 $("#reload").onpointerdown = reload;
 const { reset: resetTouch, tick: tickFire } = controls(canvas, $("#fire"), {
@@ -711,7 +752,10 @@ $("#play").onclick = () => {
     !document.fullscreenElement
   )
     full.click();
-  if (firstStart) equip();
+  if (firstStart) {
+    selector.disabled = true;
+    equip();
+  }
   firstStart = false;
   fx.enable();
   fx.mute(muted);
@@ -787,7 +831,11 @@ function update(dt) {
     body.reserve -= n;
   }
   kick = Math.max(0, kick - dt);
-  tickFire(dt);
+  if (spec.auto) tickFire(dt);
+  if (triggerHeld && t >= nextAuto) {
+    nextAuto = t + 0.16;
+    shoot();
+  }
   if (!kick) $("#dot").style.background = "white";
   for (const g of guards) {
     const p = g.model.position;
@@ -832,7 +880,12 @@ function update(dt) {
       if (report(g, guards, t)) fx.radio(pan);
       const shot = enemyShot(g, t, distance);
       if (shot) g.kick = 0.18;
-      if (shot) fx.shot(0.65 - distance * 0.02, pan);
+      if (shot)
+        fx.shot(
+          (0.65 - distance * 0.02) * weapons[g.model.userData.weaponId].volume,
+          pan,
+          g.model.userData.weaponId,
+        );
       if (shot?.hit && loadout?.armor && Math.random() < loadout.armor)
         notify("Colpo assorbito dalla protezione");
       else if (shot?.hit) {
@@ -902,6 +955,7 @@ function update(dt) {
   $("#energy").value = stamina.energy;
   $("#ammo").textContent = reloading ? "RICARICA" : ammo + " / " + body.reserve;
   $("#mode").textContent = [
+    spec.name,
     crouched ? "BASSO" : stride === 6 ? "CORSA" : "",
     torch.intensity ? "LUCE" : "",
     muted ? "MUTO" : "",
@@ -951,12 +1005,20 @@ renderer.setAnimationLoop(() => {
   if (playing) update(dt);
   rain.setDrawRange(0, height === 192 ? 250 : height === 256 ? 420 : 600);
   animateGun(gun, reloading, kick);
-  const drop = body.action ? 1 : 0.55 * Math.sin((Math.PI * reloading) / 1.35);
+  const drop = body.action
+    ? 1
+    : (weaponId === 1 ? 0.275 : 0.55) *
+      Math.sin((Math.PI * reloading) / spec.reload);
   const sway = (1 - ads) * Math.sin(t * 3) * 0.003;
   gun.position.set(
     (0.16 + sway) * (1 - ads),
-    -0.16 + 0.056 * ads + sway - drop * 0.055,
-    -0.38 + kick * 0.35 + drop * 0.06,
+    -0.16 +
+      0.056 * ads +
+      sway +
+      drop * (weaponId === 1 && !body.action ? 0.32 : -0.055),
+    -0.38 +
+      kick * 0.35 +
+      drop * (weaponId === 1 && !body.action ? -0.34 : 0.06),
   );
   gun.rotation.set(
     kick + drop * 0.24,

@@ -1,3 +1,4 @@
+import { weapons } from "../gameplay/weapons.js";
 import * as T from "../vendor/three.module.min.js";
 const clamp = (x) => Math.min(1, Math.max(0, x));
 const smooth = (x) => {
@@ -5,11 +6,47 @@ const smooth = (x) => {
   return x * x * (3 - 2 * x);
 };
 export function animateGun(gun, reload, kick) {
-  const u = 1 - reload / 1.35;
+  const id = gun.userData.weaponId ?? 0;
+  const u = clamp(1 - reload / weapons[id].reload);
   const grip = smooth(u / 0.2) - smooth((u - 0.75) / 0.22);
   const pull = smooth((u - 0.18) / 0.21) - smooth((u - 0.5) / 0.23);
   const mag = gun.getObjectByName("magazine"),
     hand = gun.getObjectByName("handL");
+  const bolt = gun.getObjectByName("bolt");
+  const cycle = clamp((kick - 0.05) * 10);
+  if (id === 1) {
+    bolt.position.z =
+      -0.035 +
+      0.034 * Math.max(cycle, Math.sin(clamp((u - 0.74) / 0.2) * Math.PI));
+    mag.position.set(0, 0.004 - 0.194 * pull, 0.036 + 0.05 * pull);
+    hand.position.set(
+      -0.02 + 0.012 * grip,
+      -0.05 * grip - 0.19 * pull,
+      0.045 * grip + 0.05 * pull,
+    );
+    hand.rotation.x = 0.45 * grip;
+    return;
+  }
+  if (id === 2) {
+    const clip = gun.getObjectByName("clip");
+    const reach = smooth((u - 0.1) / 0.23) - smooth((u - 0.72) / 0.22);
+    const insert = smooth((u - 0.29) / 0.17),
+      press = smooth((u - 0.48) / 0.21);
+    bolt.position.z =
+      -0.064 +
+      0.068 * Math.max(cycle, smooth(u / 0.12) - smooth((u - 0.82) / 0.12));
+    clip.visible = u >= 0.29 && u < 0.7;
+    clip.position.y = clip.visible
+      ? 0.166 - 0.1 * insert - 0.098 * press
+      : 0.066;
+    hand.position.set(
+      -0.05 * reach,
+      -0.03 + reach * (0.155 - 0.075 * press),
+      -0.29 + 0.262 * reach,
+    );
+    hand.rotation.set(0.75 * reach, 0, -0.55 * reach);
+    return;
+  }
   mag.position.y = -0.028 - 0.23 * pull;
   mag.rotation.x = 0.24 * pull;
   hand.position.set(
@@ -65,16 +102,18 @@ export function effects(scene, gun) {
     scene.add(mesh);
     bits.push({ mesh, velocity, life, smoke });
   }
-  function fire(hit, quiet) {
-    const muzzle = gun.getObjectByName("muzzle");
+  function fire(hit, quiet, current = gun) {
+    const muzzle = current.getObjectByName("muzzle");
     const tip = muzzle.localToWorld(new T.Vector3(0, 0, quiet ? -0.19 : -0.07));
-    const eject = gun.localToWorld(new T.Vector3(0.025, 0.038, -0.12));
+    const eject =
+      current.getObjectByName("ejection")?.getWorldPosition(new T.Vector3()) ??
+      current.localToWorld(new T.Vector3(0.025, 0.038, -0.12));
     emit(
       shell,
       brass,
       eject,
       new T.Vector3(1.35, 1.15, 0.22).applyQuaternion(
-        gun.getWorldQuaternion(new T.Quaternion()),
+        current.getWorldQuaternion(new T.Quaternion()),
       ),
       1,
       1,

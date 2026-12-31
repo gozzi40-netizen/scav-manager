@@ -1,5 +1,5 @@
 // SKS. Canna verso −Z, origine al polso del calcio, linea di mira y = 0,104.
-import { Sculpt } from "./sculpt.js";
+import { Sculpt } from "./sculpt.js?v=15";
 import { DARK, GLOVE, GLOVE_DARK, ORANGE, STEEL, TAPE, digit, sleeve } from "./palette.js";
 
 const BLUED = 0x59626b,

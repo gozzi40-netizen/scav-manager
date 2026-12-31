@@ -2,7 +2,7 @@
 
 [Gioca a Deposito 17](https://gozzi40-netizen.github.io/scav-manager/fps/) · [Gestionale](https://gozzi40-netizen.github.io/scav-manager/) · [Istruzioni Claude](CLAUDE.md) · [Registro](DEVLOG.md)
 
-**Grafica** — Consegne A1–A3 integrate. I modelli attuali hanno gli agganci per le animazioni. La consegna attiva è [A4 · Makarov PM e SKS](CLAUDE.md).
+**Grafica** — Consegne A1–A4 integrate. Vedi [registro artistico](fps/ARTLOG.md).
 
 ## Sessioni 9 e 10 · Animazioni e squadre
 Due squadre di due o tre guardie possono avanzare, ripararsi o aggirarti. Il rumore allerta secondo la volata scelta. In caso di avvistamento, una guardia può comunicare la posizione ai compagni entro 22 metri. I feriti possono curarsi una volta, in tre secondi dietro una copertura. Nel 40% dei raid una sentinella parte vicino a una delle due uscite. Premi **E** vicino al corpo per saccheggiarlo.
@@ -19,7 +19,7 @@ Da Comando o Operazioni scegli Raid FPS · Deposito 17. Il percorso diretto /fps
 
 Seleziona uno scav disponibile con arma funzionante. La partenza riserva una confezione da 96 colpi e un kit facoltativo. Prima di entrare puoi annullare e recuperarli. Dopo la partenza un ritiro costa le scorte e 5 morale. Ricaricando riparti dall’inizio della missione con la dotazione di partenza. I raid automatici continuano a usare i propri orari e vengono aggiornati al ritorno.
 
-La carabina è il modello visivo comune. L’arma determina caricatore e rinculo. Il profilo dello scav modifica capienza, mira, visibilità, cure e protezione. L’accessorio montato viene trasferito automaticamente.
+In allenamento scegli AK-74 (24 colpi, automatico), Makarov PM (8, singolo) o SKS (10, singolo). In campagna usi l’arma equipaggiata dallo scav. Il profilo dello scav modifica capienza, mira, visibilità, cure e protezione. L’accessorio montato viene trasferito automaticamente.
 
 Consegna la valigetta per 8.500 ₽, un livello e un punto abilità. I materiali nello zaino, i kit e le confezioni complete di munizioni rientrano nel deposito. Il valore indicato nell’FPS è una stima, gli oggetti non vengono venduti. Le bende e gli strumenti di accesso restano nel raid. Le ferite rientrano con lo scav. In caso di morte lo scav e la dotazione vengono persi e la targa resta nel Wall of Glory.
 

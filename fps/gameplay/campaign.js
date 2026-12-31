@@ -1,3 +1,4 @@
+import { weapons } from "./weapons.js";
 // The manager owns roster changes. The FPS writes only its run marker and receipt.
 export function readRaid(storage, id) {
   if (!id) return null;
@@ -25,12 +26,12 @@ export function profile({ u, f }, now = Date.now()) {
   const trait = u.id % 5;
   const hurt = u.hurt > now;
   return {
-    mag: [24, 8, 10][u.g[0]],
+    mag: weapons[u.g[0]].size,
     attachment: u.mod === 14 ? "brake" : u.mod === 16 ? "suppressor" : "bare",
     limit: f.kg * 1000,
     hurt,
     recoil:
-      [1, 1.15, 0.88][u.g[0]] *
+      weapons[u.g[0]].recoil *
       (u.mod === 15 ? 0.8 : 1) *
       (trait === 0 ? 0.9 : 1) *
       Math.max(0.65, 1 - 0.025 * aim - (u.role === 0 ? 0.1 : 0)) *

@@ -36,7 +36,19 @@ function burst(freq, duration, volume, delay = 0, attack = 0.004, pan = 0) {
   } else gain.connect(out);
   src.start(t, Math.random() * (1 - duration), duration);
 }
-export function shot(level = 1, pan = 0) {
+export function shot(level = 1, pan = 0, id = 0) {
+  if (id === 1) {
+    burst(8700, 0.07, 0.95 * level, 0, 0.002, pan);
+    burst(780, 0.24, 1.3 * level, 0, 0.006, pan);
+    burst(3900, 0.09, 0.3 * level, 0.06, 0.003, pan);
+    return;
+  }
+  if (id === 2) {
+    burst(4900, 0.16, 0.9 * level, 0, 0.003, pan);
+    burst(310, 0.72, 2.1 * level, 0, 0.007, pan);
+    burst(1150, 0.5, 0.4 * level, 0.13, 0.01, pan);
+    return;
+  }
   burst(6800, 0.11, 0.84 * level, 0, 0.004, pan);
   burst(410, 0.56, 2 * level, 0, 0.004, pan);
   burst(1600, 0.38, 0.32 * level, 0.09, 0.004, pan);
