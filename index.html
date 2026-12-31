@@ -9,7 +9,10 @@
   <link rel="apple-touch-icon" sizes="180x180" href="pwa/scav-180.png">
   <link rel="manifest" href="manifest.webmanifest">
   <style>
-    .atmosphere{pointer-events:none}
+    .atmosphere,.scene,.hero:after,.commandHero:before,.terrain>img,.field:before{pointer-events:none}
+    #alerts:empty,dialog:not([open]){display:none}
+    #alerts{max-height:28dvh;overflow:auto}
+    button{touch-action:manipulation}
  .sprite{height:68px;background:radial-gradient(#41413b,transparent);image-rendering:pixelated}.sky{padding:14px 0;color:#e3bb82;font:13px/1.6 monospace}.bunker{display:grid;grid-template-columns:repeat(3,1fr);background:#090a0d;padding:6px;gap:4px}.bunker button{flex-direction:column;padding:4px;gap:4px;background:#1f1f20;font-size:clamp(10px,1.4vw,16px)}.bunker svg{width:100%;max-height:140px}.bunker button:hover{border-color:var(--o)}.panel+.panel{margin-top:16px}summary{cursor:pointer;padding:9px 0;color:#ffaf70}
 .wallLink,.plaque{background:linear-gradient(125deg,#332d23,#1c1c1c 75%);border:1px solid #6c583b;color:#edcf98;padding:20px;margin-bottom:18px;border-radius:8px}
 .wallLink span{margin-right:auto;font:24px B;text-transform:uppercase}
@@ -1461,6 +1464,37 @@ function done() {
   modal.close();
   draw();
 }
+// Retain the actual button while counters change, including between down and up.
+function refreshButtons(host,html) {
+  if(!host || host._buttons===html)return
+  host._buttons=html
+  const next=document.createElement("template")
+  next.innerHTML=html
+  const old=Array.from(host.children)
+  const buttons=Array.from(next.content.children)
+  if(old.length!==buttons.length || buttons.some((b,i)=>b.getAttribute("onclick")!==old[i].getAttribute("onclick"))){
+    host.replaceChildren(next.content)
+    return
+  }
+  buttons.forEach((b,i)=>{
+    const current=old[i]
+    current.className=b.className
+    current.disabled=b.disabled
+    if(current.innerHTML!==b.innerHTML)current.replaceChildren(...b.childNodes)
+  })
+}
+let activePress=null, pressUntil=0
+document.addEventListener("pointerdown",e=>{
+  if(e.target.closest("button,summary,input,select,a")){
+    activePress=e.pointerId
+    pressUntil=performance.now()+1500
+  }
+},true)
+function releasePress(e){
+  if(e.pointerId===activePress)activePress=null
+}
+for(const type of ["pointerup","pointercancel"])window.addEventListener(type,releasePress,true)
+window.addEventListener("blur",()=>activePress=null)
 function tick() {
   if(s.fps)return;
   if(refreshCare())return
@@ -1535,7 +1569,7 @@ function tick() {
       );
     movePin(u,pending);opStatus(u,pending);if (page!==7) return;
     let t = Math.ceil((u.end - Date.now()) / 1000);
-    document.getElementById("timer" + i).innerHTML =
+    refreshButtons(document.getElementById("timer" + i),
       pending ? btn(icon("radio")+"Rispondi · "+Math.ceil((u.next+60000-Date.now())/1000)+" s","channel("+i+")","wide calling") :
       t > 0
         ? btn(
@@ -1549,7 +1583,7 @@ function tick() {
             active ? "outline wide" : "wide",
             !active&&!u.linked,
           )
-        : btn(u.verdict==="kia"?"KIA · Rapporto":"Rapporto raid", "report(" + i + ")", "primary wide");
+        : btn(u.verdict==="kia"?"KIA · Rapporto":"Rapporto raid", "report(" + i + ")", "primary wide"));
   });
   if(page===4)for(const j of Object.keys(s.contracts)){
     const el=document.getElementById("prob"+j)
@@ -1561,7 +1595,7 @@ function tick() {
     time.textContent=new Date(Date.now()).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})
     if(Number(document.querySelector(".commandHero canvas").dataset.zone)!==(world().time+1)%4)return draw()
   }
-  banner.innerHTML=count?alerts:""
+  refreshButtons(banner,count?alerts:"")
   const badge = document.getElementById("radioCount");
 
   const label = count ? String(count) : "";
@@ -2462,7 +2496,7 @@ function opStatus(u,pending){
  const remaining=Math.ceil(((u.evac||u.end||u.bulletin)-Date.now())/1000)
  const clock=Math.floor(remaining/60)+":"+String(remaining%60).padStart(2,"0")
  const label=u.missing?(u.signalLost?"Contatto perso":"Mancato rientro")+" · "+(u.rescuer?"Ricerca · "+u.rescuer+(u.evac?" "+clock:""):"Recupero · UNTAR "+new Date(u.bulletin).toLocaleDateString("it-IT")+" 08:00"):u.verdict==="kia"?"KIA · "+(u.history.at(-1)||"Rapporto"):u.verdict?"Rientrato · Rapporto":(pending?"Rispondi":u.radio||u.linked?"In linea":"Autonomo")+" · "+clock
- el.innerHTML=btn(label,"mapContact("+i+")",pending?"calling":"outline",!!(u.missing&&u.rescuer))
+ refreshButtons(el,btn(label,"mapContact("+i+")",pending?"calling":"outline",!!(u.missing&&u.rescuer)))
  const pin=document.getElementById("pin"+u.uid)
  pin.classList.toggle("unknown",!!(u.missing||u.verdict==="kia"))
 }
@@ -2565,13 +2599,10 @@ const sections=[0,6,7,1,3]
 const sectionIndex=()=>sections.indexOf(({2:1,4:6,5:3})[page]??page)
 let category=-1
 function navigate(to){
- const dir=sections.indexOf(to)<sectionIndex()?-1:1
  page=to;slot=null;filterTier=-1;category=-1
  if(modal.open)modal.close()
  draw()
  window.scrollTo?.(0,0)
- if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
-   app.animate?.([{opacity:.55,transform:'translateX('+dir*40+'px)'},{opacity:1,transform:'none'}],{duration:190})
 }
 function subnav(a,b,left,right){
  return '<div class="switch">'+[a,b].map((n,i)=>btn(i?right:left,'navigate('+n+')',page===n?'outline':'')).join('')+'</div>'
@@ -4165,7 +4196,7 @@ syncOffers();
 save();
 draw();
 fpsBoot();
-setInterval(tick, 1000);
+setInterval(()=>{if(activePress===null||performance.now()>=pressUntil)tick()}, 1000);
 
 // Periodic pixel layers use the same coordinates and crop as the terrain.
 const stacks = [
