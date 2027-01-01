@@ -42,7 +42,7 @@ import * as fx from "../audio/effects.js?v=15";
 import { pace, hear, enemyShot } from "../gameplay/combat.js?v=17";
 import * as T from "../vendor/three.module.min.js";
 import { buildWorld } from "../world/depot.js";
-import { weapon, guard } from "../models/actors.js?v=15";
+import { weapon, guard, radio as animateRadio } from "../models/actors.js?v=19";
 import {
   spawn,
   intel,
@@ -1051,6 +1051,8 @@ function update(dt) {
     ops.move(g, t, dt);
     const travel = Math.hypot(p.x - beforeX, p.z - beforeZ);
     gait(g, travel, dt);
+    if (g.kind === "leader" && state.callEnd)
+      animateRadio(g.model, state.called ? -1 : t - state.callEnd + 5, 3.85);
     if (g.kind === "marksman") p.y = 1.14;
     if (g.kind === "untar" && !state.hostile) {
       g.sees = false;

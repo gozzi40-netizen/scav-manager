@@ -2,7 +2,7 @@
 
 [Gioca a Deposito 17](https://gozzi40-netizen.github.io/scav-manager/fps/) · [Gestionale](https://gozzi40-netizen.github.io/scav-manager/) · [Istruzioni Claude](CLAUDE.md) · [Registro](DEVLOG.md)
 
-**Grafica** — Consegne A1–A4 integrate. Vedi [registro artistico](fps/ARTLOG.md).
+**Grafica** — Consegne A1–A5 integrate. Vedi [registro artistico](fps/ARTLOG.md).
 
 ## Sessioni 9 e 10 · Animazioni e squadre
 Due squadre di due o tre guardie possono avanzare, ripararsi o aggirarti. Il rumore allerta secondo la volata scelta. In caso di avvistamento, una guardia può comunicare la posizione ai compagni entro 22 metri. Il veterano può curarsi una volta dietro una copertura. Il medico soccorre un alleato ancora in piedi. Nel 40% dei raid una sentinella parte vicino a una delle due uscite. Premi **E** vicino al corpo per saccheggiarlo.

@@ -1,6 +1,6 @@
 # Diario artistico
 
-## A5 · Specialisti e fazioni · pronta per la revisione
+## A5 · Specialisti e fazioni · integrata
 
 ### Interfaccia
 `guard(id, role)` da `models/actors.js`, che esporta anche `radio()` e l'elenco `guardRoles`.
