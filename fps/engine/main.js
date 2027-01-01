@@ -1,3 +1,4 @@
+import { hitGuard } from "../gameplay/hit.js";
 import { operations } from "./operations.js";
 import { labels, scenario, exchange, injury } from "../gameplay/pressure.js";
 import { mountScope } from "../models/pso.js";
@@ -361,6 +362,7 @@ if (campaign?.f.job != null)
   $("#campaign").textContent +=
     " · Il Segnalatore · " + campaign.f.jobText + " (+12.000 ₽)";
 let kills = 0,
+  headshots = 0,
   source = null;
 const pack = $("#pack");
 function cache(x, z, name, items, field = false) {
@@ -634,7 +636,7 @@ function end(win) {
     : "Contatto perso · Deposito 17";
   $("#brief").textContent +=
     " · Guardie eliminate " +
-    kills +
+    kills + " · Headshot " + headshots +
     " · Contenitori aperti " +
     body.searched +
     " · " +
@@ -743,7 +745,11 @@ function shoot() {
           a.until = t + 12;
         }
     }
-    if (--g.hp === 0) fall(g, true);
+    if (hitGuard(g, hit.object)) {
+      headshots++;
+      notify("HEADSHOT · " + labels[g.kind]);
+    }
+    if (!g.hp) fall(g, true);
     else notify(labels[g.kind] + " · colpito");
     if (g.kind === "untar") notify("UNTAR ostile");
   }
