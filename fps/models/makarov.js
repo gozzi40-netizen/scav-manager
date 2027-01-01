@@ -1,6 +1,6 @@
 // Makarov PM. Canna verso −Z, origine nella parte bassa dell'impugnatura.
 // Proporzioni reali aumentate del 15%: leggibile a 320 righe senza sembrare un giocattolo.
-import { Sculpt } from "./sculpt.js?v=15";
+import { Sculpt } from "./sculpt.js?v=16";
 import { DARK, GLOVE, GLOVE_DARK, ORANGE, STEEL, digit, sleeve } from "./palette.js";
 
 const BLUED = 0x59626b,

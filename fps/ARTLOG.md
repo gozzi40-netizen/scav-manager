@@ -1,6 +1,106 @@
 # Diario artistico
 
-## A4 · Makarov PM e SKS · pronta per la revisione
+## A5 · Specialisti e fazioni · pronta per la revisione
+
+### Interfaccia
+`guard(id, role)` da `models/actors.js`, che esporta anche `radio()` e l'elenco `guardRoles`.
+
+- Senza `role`, o con un ruolo sconosciuto, resta la sentinella di A3 e A4, identica valore per valore. Gli specialisti non alterano la rotazione delle tre varianti.
+- `userData.weaponId` e `userData.role` sulla radice.
+- Con `id` omesso il tiratore prende l'SKS, gli altri l'AK-74. Ogni ruolo accetta tutte e tre le armi.
+
+| Ruolo | Segni distintivi | Fascia |
+| --- | --- | --- |
+| `recruit` | camicia a quadri, jeans, sciarpa, cartello stradale come corazza, zaino di scuola | arancio, un braccio |
+| `veteran` | mimetica, elmetto coperto, giubbotto con granate, stuoia arrotolata | arancio |
+| `marksman` | cappuccio, mimetica a foglie, mantella di strisce, bandoliera | arancio, sottile |
+| `leader` | radio dorsale con antenna, cuffie, microfono, portacarte | arancio con galloni neri |
+| `medic` | zaino sanitario chiaro, mascherina, croce petrolio dell'infermeria | bianca |
+| `untar` | casco azzurro, giubbotto blu con pannelli identificativi | azzurra |
+| `boss` | largo 1,08 m contro 0,84, piastre saldate, maschera a griglia di fornace con fessura accesa | arancio |
+| `rival` | tutto scuro, visore rosso, filtro laterale | rossa |
+
+I pannelli UNTAR usano bande e galloni, senza lettere né emblemi reali. La croce medica è petrolio, non rossa.
+
+### Agganci
+Nomi, perni, fronte e altezza sono quelli di A3: `torso`, `head`, `armL`, `armR`, `legL`, `legR`, `shadow`. `gait()` e `effects().fall()` funzionano senza modifiche. Il caposquadra ha due figli in più:
+
+| Nodo | Riposo (m) | Uso |
+| --- | --- | --- |
+| `handset` | 0,138; 1,31; 0,245 | cornetta sul petto, mossa da `radio()`; ignora il raycast per non parare un colpo alla testa |
+| `antenna` | −0,105; 1,38; −0,235 | arriva a 2,04 m, ignora il raycast per non far colpire chi è al riparo |
+
+### Animazione radio
+`radio(model, time, hold = 1.6)`, con `time` in secondi dall'inizio della chiamata. La durata è `hold` + 1,15 s: 2,75 s di base, **5 s con `hold = 3.85`**, quanto la trasmissione di `pressure.js`. La mano lascia il fucile, prende la cornetta, la porta alla bocca e torna. Il braccio usa due morph target su `armL` (`grab`, `talk`), quindi raycast e cadute seguono la posa.
+
+Integrazione provata in memoria con il motore attuale. In `main.js` basta importare `radio` da `actors.js` e aggiungere una riga dopo `gait`:
+
+    gait(g, travel, dt);
+    if (g.kind === "leader") radio(g.model, t - state.callEnd + 5, 3.85);
+
+Prima della chiamata `callEnd` è indefinito, il tempo vale `NaN` e la posa resta a riposo. Il braccio torna sul fucile quando parte il messaggio.
+
+- Restituisce `true` finché è in corso. Con valori negativi, `NaN` o `Infinity` ripristina la posa: serve a interrompere la chiamata.
+- Sugli altri ruoli non fa nulla. Nessuna allocazione.
+- Muove anche `head` su Y e Z e `armR` su Y, assi che `gait()` non tocca.
+
+### Test e misure
+| Verifica | Esito |
+| --- | --- |
+| Base integrata | `main` a `1bb2ae1`, sessioni 9 e 10 comprese |
+| `node --test tests/*.test.js` | 45 su 45 |
+| `node tests/check-a4.js` | superato per i tre ID |
+| `guard(id)` e `weapon(id)` rispetto a `main` | identici; nessun texel di A3 o A4 cambiato |
+| 24 combinazioni ruolo e arma | perni, nomi e figli diretti corretti; altezza 1,79–1,80 m |
+| Cinque cadute per ogni combinazione | nessuna parte sotto il suolo a fine caduta |
+| Ruoli creati dal motore | `guard(id, kind)` di `main.js` funziona senza modifiche |
+| Colpi al torso nel motore | due per ogni ruolo, quattro per il boss |
+| Colpo alla testa nel motore | letale per tutti gli otto ruoli |
+| `hitGuard()` su 24 combinazioni, cinque angoli | 1,10 m torso, 1,63 m testa, nessun errore |
+| Chiamata di 5 s nel motore | posa completa, ritorno al fucile, rinforzi chiamati |
+| Caposquadra colpito durante la chiamata | 10 prove su 10, prima di integrare `1bb2ae1` |
+| 1920×1080 e 844×390 emulato | nessun errore in console, nessuna richiesta esterna |
+
+| Area colpibile rispetto ad A3 | Scarto |
+| --- | --- |
+| Tutti i ruoli tranne il boss | da −4% a +5% |
+| Boss | da +20% a +45% |
+
+| Area della testa, fronte / tre quarti / profilo / retro | Scarto da A3 |
+| --- | --- |
+| `marksman`, per il cappuccio | +38 / +24 / +27 / +46% |
+| `boss`, per la maschera | +52 / +30 / +18 / +46% |
+| Altri ruoli | da −10% a +18% |
+
+| Otto guardie, 844×390 | `main` | A5, otto ruoli |
+| --- | --- | --- |
+| Draw call | 179 | 181 |
+| Triangoli | 44.292–44.412 | 45.356–45.452 |
+| Fotogramma, tre prove | 28–33 ms | 30–33 ms |
+
+Tempi in resa software su CPU, con oscillazioni più grandi delle differenze.
+
+**Ottimizzazione** — un solo materiale per tutti, più uno gemello per il braccio del caposquadra: evita di ricompilare quello comune fra mesh con e senza morph. Le geometrie nascono al primo uso e si condividono: cambiano per arma solo le braccia e, con la PM, la gamba destra. Una guardia pesa 920–1.350 triangoli, 990 in A3. L'atlante passa a 128×256: le celle nuove stanno nella metà alta, raggiunta con `repeat`, così i vertici di A3 e A4 non cambiano.
+
+**Non verificato** — GPU reali, telefoni fisici, Safari, Firefox, mouse vero, un raid giocato dall'inizio all'estrazione, campagna, eventi casuali uno per uno.
+
+### Limiti
+- Il boss regge quattro colpi al torso, ma muore con uno alla testa e ha la testa più grande di tutte. La maschera corazzata promette il contrario.
+- Il cappuccio rende il tiratore più facile da colpire alla testa. Compensa in parte la postazione sopraelevata.
+- Collisioni calcolate dal motore come punto: il boss può sfiorare gli stipiti con le spalle.
+- Veterano e tiratore sono simili oltre i 10 m, nella nebbia. Li distinguono cappuccio e arma.
+- La prima creazione di un ruolo costa qualche millisecondo. Conviene a inizio raid, non in combattimento.
+- Se il caposquadra muore durante la chiamata cade con il braccio alzato. È voluto; per evitarlo chiamare `radio(model, Infinity)` prima di `fall()`.
+
+### Richieste a Codex
+1. Portare `actors.js?v=15` a `?v=17` in `main.js`. Senza, un browser con la versione vecchia in cache continua a mostrare le guardie di A4.
+2. Collegare `radio()` con la riga qui sopra. Finché manca, il caposquadra trasmette senza muovere il braccio.
+3. Valutare se la maschera del boss debba assorbire il primo colpo alla testa.
+4. A 844×390 stato, cure e obiettivo si sovrappongono ancora in alto a sinistra. È il difetto già segnalato: spostare `--base` e `--edge` su `:root`.
+
+Immagini in `models/schermate/`.
+
+## A4 · Makarov PM e SKS · integrata
 
 ### Modifiche
 - **Makarov PM** — brunitura consumata, guancette brune zigrinate, carrello con mire solidali, caricatore estraibile con cartuccia visibile. Presa a due mani. Proporzioni reali aumentate del 15% per restare leggibile a 320 righe.
