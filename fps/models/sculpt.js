@@ -1,6 +1,6 @@
 // Scultore low-poly: ogni Sculpt diventa una sola geometria con facce piatte.
 import * as T from "../vendor/three.module.min.js";
-import { cells } from "../textures/gear.js?v=15";
+import { cells } from "../textures/gear.js?v=16";
 
 const X = new T.Vector3(1, 0, 0),
   Z = new T.Vector3(0, 0, 1);
