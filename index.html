@@ -743,7 +743,7 @@ const goods = [
     "Makarov PM",
     "SKS",
     "Gilet tattico",
-    "Corazza 6B",
+    "Corazza 6B + elmetto",
     "Kevlar",
     "Rottami",
     "Circuiti",
@@ -1027,7 +1027,7 @@ const payout = (j) => jobs[j][4] + Math.min(5, s.rep[faction(j)] || 0) * 1000;
 function board() {
   syncOffers()
   return (
-    title("scroll-text", "Contratti") +
+    title("scroll-text", "Contratti") + signalJob() +
     '<p id="offers">6 offerte · Ricambio ogni 30 minuti o alla chiusura del contratto. Le missioni avviate restano attive. Contano solo i rientri a tempo pieno. Apri tutti i rapporti per incassare.</p><div class="grid">' +
     jobs
       .map(([who, t, m, goal, c, g, ic], j) => {
@@ -2772,7 +2772,7 @@ function bossInfo(id=world().time%3){
  const tabs=dossiers.map((v,i)=>btn(v[0],'bossInfo('+i+')',id===i?'outline':'')).join('')
  const exhibits=hints.map((hint,k)=>{
    const e=file[k], [title,body]=d[3+k]
-   return e?`<details class="proof" open><summary>0${k+1} / ${title}</summary>${body}<footer>${names[e.agent]} · ${maps[e.zone][0]} · ${new Date(e.at).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})}</footer></details>`:
+   return e?`<details class="proof" open><summary>0${k+1} / ${title}</summary>${body}<footer>${names[e.agent]} · ${e.fps?"Deposito 17":maps[e.zone][0]} · ${new Date(e.at).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})}</footer></details>`:
    `<div class="sealed">0${k+1} / <del>RISERVATO</del><br>${hint}</div>`
  }).join('')
  pop('Archivio Intel',`<div class="filetabs">${tabs}</div><article class="folder">
@@ -3941,6 +3941,12 @@ function rest(i) {
 }
 // Deposito 17 shares the campaign on the same origin. A pending deployment
 // reserves one scav until the result is committed or explicitly withdrawn.
+const signalGoals=["Estrai con un orologio delle guardie", "Apri la cassa radio della torre con la tronchese ed estrai", "Apri la cassa medica con la chiave ed estrai"]
+function signalJob(){
+  const id=s.signalQueue?.[0]
+  if(id==null)return ""
+  return '<article class="card"><small>IL SEGNALATORE · DEPOSITO 17 / FPS</small><h3>Frequenza '+(17+id)+' · '+dossiers[id][0]+'</h3><p>'+signalGoals[id]+' con la valigetta. Incarico attivo al prossimo raid FPS.</p><b>+12.000 ₽</b>'+btn("Dossier","bossInfo("+id+")","outline")+btn("Scegli scav","fpsRoster()","wide")+"</article>"
+}
 function fpsEntry() {
   if (location.protocol === "file:") return "";
   return (
@@ -4037,6 +4043,8 @@ function fpsDeploy(uid) {
     kit,
     scav: name(u),
     trait: trait(u),
+    job:s.signalQueue?.[0],
+    jobText:signalGoals[s.signalQueue?.[0]],
     gun: goods[u.g[0]],
     kg: capacity(u),
     created: Date.now(),
@@ -4104,6 +4112,22 @@ function fpsSettle() {
   if (r.win) {
     c.safe++;
     s.cash += 8500;
+    if(f.job!=null && s.signalQueue?.[0]===f.job && [r.items.watch>0,r.radioCache,r.medCache][f.job]){
+      s.signalQueue.shift()
+      s.cash+=12000
+      found.push("Il Segnalatore · +12.000 ₽")
+    }
+    if([0,1,2].includes(r.clue)){
+      const id=r.clue, file=(s.intel??={})[id]??={}
+      const key=[0,1].find(k=>!file[k])
+      if(key!=null){
+        file[key]={agent:u.id,zone:0,at:r.time,fps:true}
+        found.push("Dossier · "+dossiers[id][3+key][0])
+      }
+      const queue=s.signalQueue??=[]
+      if(!queue.includes(id))queue.push(id)
+      found.push("Contratti · Il Segnalatore / "+dossiers[id][0])
+    }
     const ids = {
       chip: 7,
       optic: 13,

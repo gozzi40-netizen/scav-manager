@@ -32,6 +32,7 @@ export function advanceCare(s, dt) {
   if (!s.action || !s.hp || (s.action.left -= dt) > 0) return false;
   if (s.action.type === "kit") {
     s.kits--;
+    s.zones?.pop();
     s.hits = Math.max(0, s.hits - 1);
     s.hp = Math.min(s.hits ? 75 : 100, s.hp + 35);
   } else s.bandages--;

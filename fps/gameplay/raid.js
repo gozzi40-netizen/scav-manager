@@ -1,3 +1,4 @@
+import { routes } from "./pressure.js";
 export const spawn = [0, 18],
   intel = [-9, -3],
   exits = [
@@ -56,7 +57,7 @@ export function advance(state, x, z, dt) {
   const distance = ([a, b]) => Math.hypot(x - a, z - b);
 
   const goal = state.loot
-    ? exits.reduce((a, b) => (distance(a) < distance(b) ? a : b))
+    ? routes(state, exits).reduce((a, b) => (distance(a) < distance(b) ? a : b))
     : intel;
   state.hold = state.loot && distance(goal) < 2 ? state.hold + dt : 0;
   return { goal, distance: distance(goal), won: state.hold >= 10 };
