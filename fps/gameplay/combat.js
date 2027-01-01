@@ -1,8 +1,8 @@
-export function pace(state, dt, moving, shift, crouch, aim) {
+export function pace(state, dt, moving, shift, crouch, aim, steady = false) {
   const run = moving && shift && !crouch && !aim && !state.exhausted;
   state.energy = Math.max(
     0,
-    Math.min(100, state.energy + dt * (run ? -17 : moving ? 9 : 15)),
+    Math.min(100, state.energy + dt * (steady ? -21 : run ? -17 : moving ? 9 : 15)),
   );
   if (!state.energy) state.exhausted = true;
   if (state.energy >= 30) state.exhausted = false;

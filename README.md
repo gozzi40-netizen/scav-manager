@@ -31,3 +31,5 @@ Con Node 20 o successivo esegui `cd fps && node --test tests/*.test.js`. [CODEX.
 ## Sopravvivenza e recupero
 
 B arresta il sanguinamento. H consuma un kit, ferma il sangue e riduce la ferita di un livello. I apre lo zaino. E interagisce con corpi e serrature. Su touch usa Zaino e Usa. Il pannello mette in pausa il raid. Con Posa trasferisci un oggetto nel contenitore aperto o lo lasci a terra. Il carico rallenta lo scav oltre il 65% della capienza.
+
+La PSO 2× si monta su AK-74 e SKS insieme alla volata. Tieni premuto il destro per mirare e Shift per stabilizzare la mira consumando stamina.

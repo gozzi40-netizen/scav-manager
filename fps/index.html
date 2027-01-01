@@ -619,8 +619,15 @@
     @media (prefers-reduced-motion: reduce) {
       #hud[data-wound]::before { animation: none !important; transition: none; }
     }
+  #lens {position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle closest-side,transparent 71%,#10252440 82%,#070908f5 89%,#353733 90%,#111 91%,#020303 93%)}
+    #lens svg {position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:84vmin;filter:drop-shadow(0 0 2px #c00)}
   </style>
   <canvas></canvas>
+  <div id="lens" hidden><svg viewBox="0 0 400 400" fill="none" stroke="#ff5742" stroke-width="1.25">
+    <path d="M25 200H180 M220 200H375 M192 208L200 200L208 208 M194 226L200 220L206 226 M200 238V366 M193 260H207 M193 280H207 M193 300H207"/>
+    <path d="M80 190v20m20-15v10m20-15v20m20-15v10m20-15v20 M240 190v20m20-15v10m20-15v20m20-15v10m20-15v20"/>
+    <text x="200" y="106" fill="#ff5742" stroke="none" font-family="monospace" font-size="9" text-anchor="middle">PSO · 2×</text>
+  </svg></div>
   <div id="hud">
     <div id="med"></div>
     <div id="blood"></div>
@@ -680,6 +687,7 @@
     <div id="iosTip" hidden>Per giocare senza barre, scegli Condividi → Aggiungi alla schermata Home e apri il gioco dall’icona.</div>
     <div id="prefs">
       <label>Arma <select id="weapon"></select></label>
+      <label>Ottica <select id="optic"><option value="iron">Mire metalliche</option><option value="pso">PSO 2× · Shift respiro</option></select></label>
       <label>Volata
         <select id="attachment">
           <option value="bare">Canna libera · allerta 100%</option>
@@ -713,5 +721,5 @@
     <button id="play" disabled>CARICAMENTO</button>
     <button id="home" onclick="location.replace('../')">Scav Manager</button></div>
   </section>
-  <script type="module" src="./engine/main.js?v=15"></script>
+  <script type="module" src="./engine/main.js?v=16"></script>
 </html>

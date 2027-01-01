@@ -43,7 +43,7 @@ export function profile({ u, f }, now = Date.now()) {
     care: Math.max(0.55, 1 - medicine * 0.035 - (u.role === 2 ? 0.15 : 0)),
     pace: trait === 3 ? 1.06 : trait === 4 && hurt ? 0.95 : 1,
     armor: (([0, 0, 0, 0.1, 0.24, 0.16][u.g[1]] || 0) * u.dur[1]) / 100,
-    zoom: u.mod === 13 ? 34 : 24,
+    scope: u.g[0] !== 1 && (u.optic === 13 || u.mod === 13),
     kit: f.kit,
     greedy: trait === 1,
   };

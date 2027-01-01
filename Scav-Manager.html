@@ -932,7 +932,7 @@ function card(u, i) {
     ) +
     btn(condition(u)+' · Morale '+u.morale,'care('+i+')','bare wide')+
     '<meter min="0" max="100" value="'+u.morale+'" aria-label="Morale"></meter><small>'+(roles[u.role]||'Recluta')+' · '+u.runs+' rientri · '+u.scars+' cicatrici</small>'+
-    (u.mod>=0?'<small>'+goods[u.mod]+'</small>':'')+
+    (u.optic===13?'<small>PSO 2×</small>':'')+(u.mod>=0?'<small>'+goods[u.mod]+'</small>':'')+
     (u.end&&u.squad?'<p>'+(jobs[u.job]?.[1]||"Raid libero")+" · "+u.squad+"</p>":"")+
     '<div class="gear">' +
     u.g
@@ -1666,7 +1666,7 @@ function showOutcome(u,ok,found,preview=false){
   playOutcome(ok);
   const z=u.zone
   const portrait='<img class="operator" alt="" src="' + assets["p"+(u.id % 4)] + '">'
-  const inventory=ok?found:u.missing?[]:[...u.g,u.mod].filter(g=>g>=0).map(g=>goods[g])
+  const inventory=ok?found:u.missing?[]:[...u.g,u.mod,u.optic].filter(g=>g>=0).map(g=>goods[g])
   const chips=[...new Set(inventory)].map(g=>'<span>'+g+' ×'+inventory.filter(v=>v===g).length+'</span>').join('')
   pop(preview?'Anteprima · '+maps[z][0]:'Fine raid · '+maps[z][0],`
     <section class="outcome ${ok?'alive':'fallen'}">
@@ -1760,6 +1760,7 @@ function swap(i, j) {
   }
   if (old >= 0) s.bag[old]++;
   gear[k] = old === j ? -1 : j;
+  initUnit(s.team[i]);
   if (old !== j) s.bag[j]--;
   save();
   draw();
@@ -1832,7 +1833,7 @@ s.bonds ??= {};
 s.parties ??= {};
 s.serial ??= 0;
 s.stock ??= {};
-const modNames = ["Ottica", "Compensatore", "Impugnatura", "Silenziatore"];
+const modNames = ["PSO 2×", "Compensatore", "Impugnatura", "Silenziatore"];
 goods.push("Kit medico", "Razione", "Munizioni", ...modNames);
 price.push(3600, 1200, 900, 7400, 4200, 5100, 8800);
 bonus.push(0, 0, 0, 0, 0, 0, 0, 5, 2, 3, 6);
@@ -1893,6 +1894,8 @@ function salvage(zone) {
 function initUnit(u) {
   u.morale ??= 70;
   u.mod ??= -1;
+  if(u.mod===13){u.optic=13;u.mod=-1}
+  if(u.optic===13 && ![0,2].includes(u.g[0])){s.bag[13]++;u.optic=-1}
   u.runs ??= 0;
   u.uid ??= ++s.serial;
 }
@@ -1915,7 +1918,7 @@ function readiness(u) {
   return (
     fieldBonus(u)+Math.floor((u.morale - 70) / 10) -
     (u.hurt > Date.now() ? 9 : 0) +
-    (u.g[0] >= 0 ? (bonus[u.mod] || 0) + (s.bag[12] ? 2 : 0) : 0)
+    (u.g[0] >= 0 ? (bonus[u.mod] || 0) + (u.optic===13?bonus[13]:0) + (s.bag[12] ? 2 : 0) : 0)
   );
 }
 function care(i) {
@@ -2285,7 +2288,7 @@ function moveStack(j) {
 }
 function partsMenu(u, i) {
   return (
-    "<h3>Modifica arma</h3><p>Un accessorio per scav. Si attiva con un’arma. Munizioni ×" +
+    "<h3>Modifica arma</h3><p>PSO 2× per AK-74 e SKS, più un accessorio a scelta. Munizioni ×" +
     s.bag[12] +
     " · una per arma alla partenza, +2 punti.</p>" +
     modNames
@@ -2293,10 +2296,10 @@ function partsMenu(u, i) {
         item(
           n + " +" + bonus[k + 13] + " · ×" + s.bag[k + 13],
           btn(
-            u.mod === k + 13 ? "Smonta" : "Monta",
+            (k===0?u.optic:u.mod) === k + 13 ? "Smonta" : "Monta",
             "modify(" + i + "," + (k + 13) + ")",
             "",
-            u.mod !== k + 13 && (!s.bag[k + 13] || u.g[0] < 0),
+            (k===0?u.optic:u.mod) !== k + 13 && ((k===0 && u.g[0]===1) || !s.bag[k + 13] || u.g[0] < 0),
           ),
         ),
       )
@@ -2305,10 +2308,12 @@ function partsMenu(u, i) {
 }
 function modify(i, j) {
   const u = s.team[i],
-    old = u.mod;
+    slot = j===13?"optic":"mod", old = u[slot];
+  if(j===13 && ![0,2].includes(u.g[0]))return;
+  if(old!==j && !s.bag[j])return;
   if (old >= 0) s.bag[old]++;
-  u.mod = old === j ? -1 : j;
-  if (u.mod >= 0) s.bag[j]--;sound(1);
+  u[slot] = old === j ? -1 : j;
+  if (u[slot] >= 0) s.bag[j]--;sound(1);
   save();
   draw();
   equip(i);
@@ -2558,7 +2563,7 @@ if (!s.memorial) {
 function commemorate(u){
   s.memorial.unshift({
     id:u.id,uid:u.uid,zone:u.zone,lv:u.lv,runs:u.runs,
-    time:u.end,gear:[...u.g,u.mod].filter(g=>g>=0),
+    time:u.end,gear:[...u.g,u.mod,u.optic].filter(g=>g>=0),
     operation:u.contractTitle||jobs[u.job]?.[1] || (u.target?'Recupero':'Raid libero'),
     squad:u.squad,last:u.history?.at(-1)
   })
@@ -2662,7 +2667,7 @@ function reviewRaid(){
  const {points,notes}=chemistryFor(picked)
  let total=0
  const rows=[...picked].map(i=>{
- const u=s.team[i],gear=[...u.g,u.mod].filter(j=>j>=0)
+ const u=s.team[i],gear=[...u.g,u.mod,u.optic].filter(j=>j>=0)
  if(radios.has(i)&&u.g[2]!==9)gear.push(9)
  total+=gear.reduce((a,j)=>a+costOf(j,false),0)
  return item(name(u)+' · '+(radios.has(i)?'Radio':'Senza radio')+'<br><small>'+(gear.map(j=>goods[j]).join(' · ')||'Nessun equipaggiamento')+'</small>','<b>'+adjusted(u,points[i]||0)+'%</b>')
@@ -3998,7 +4003,7 @@ function fpsBrief(uid) {
       "</small><h3>" +
       goods[u.g[0]] +
       " · " +
-      (goods[u.mod] || "Canna libera") +
+      (goods[u.mod] || "Canna libera") + (u.optic===13?" · PSO 2×":"") +
       "</h3>" +
       "<p>" +
       (goods[u.g[1]] || "Senza armatura") +

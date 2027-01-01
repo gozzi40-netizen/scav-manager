@@ -1,5 +1,6 @@
+import { mountScope } from "../models/pso.js";
 import { weapons } from "../gameplay/weapons.js";
-import { readRaid, commit, profile } from "../gameplay/campaign.js?v=15";
+import { readRaid, commit, profile } from "../gameplay/campaign.js?v=16";
 const raidId = new URLSearchParams(location.search).get("raid");
 const campaign = raidId ? readRaid(localStorage, raidId) : null;
 const loadout = campaign ? profile(campaign) : null;
@@ -35,7 +36,7 @@ import {
 } from "../gameplay/survival.js?v=7";
 import { overhead } from "./cover.js";
 import * as fx from "../audio/effects.js?v=15";
-import { pace, hear, track, enemyShot } from "../gameplay/combat.js?v=10";
+import { pace, hear, track, enemyShot } from "../gameplay/combat.js?v=16";
 import * as T from "../vendor/three.module.min.js";
 import { buildWorld } from "../world/depot.js";
 import { weapon, guard } from "../models/actors.js?v=15";
@@ -137,7 +138,16 @@ if (desktop) {
 let gun = weapon(weaponId);
 camera.add(gun);
 let attachment = "bare";
+let scoped = false, driftX = 0, driftY = 0;
+const optic = document.querySelector("#optic");
+function syncScope() {
+  optic.disabled = !!campaign || weaponId === 1;
+  if (optic.disabled) optic.value = loadout?.scope ? "pso" : "iron";
+}
+syncScope();
 function equip() {
+  scoped = weaponId !== 1 && optic.value === "pso";
+  if (scoped) mountScope(gun);
   const select = $("#attachment");
   attachment = select.value;
   select.disabled = true;
@@ -263,6 +273,7 @@ selector.disabled = !!campaign;
 selector.onchange = () => {
   if (campaign || !firstStart) return;
   weaponId = Number(selector.value);
+  syncScope();
   spec = weapons[weaponId];
   mag = spec.size;
   ammo = mag;
@@ -782,8 +793,21 @@ function update(dt) {
     z = stick[1] + +!!keys.KeyS - +!!keys.KeyW;
   const move = Math.hypot(x, z),
     aim = aiming && !reloading && !body.action;
-  ads = T.MathUtils.damp(ads, aim ? 1 : 0, 17, dt);
-  camera.fov = 72 - ads * (loadout?.zoom ?? 24);
+  ads = T.MathUtils.damp(ads, aim ? 1 : 0, scoped ? 12 : 17, dt);
+  const steady = scoped && aim && !stamina.exhausted && !!(keys.ShiftLeft || keys.ShiftRight || sprint);
+  const amplitude = scoped ? ads * (steady ? .00045 : .0025) *
+    (2 - stamina.energy / 100 + body.hits * .55) : 0;
+  const xDrift = amplitude * Math.sin(t * 1.7), yDrift = amplitude * Math.sin(t * 2.4);
+  camera.rotation.x += xDrift - driftX;
+  camera.rotation.y += yDrift - driftY;
+  driftX = xDrift;
+  driftY = yDrift;
+  camera.fov = 72 - ads * (scoped ? 0 : 24);
+  camera.zoom = scoped ? 1 + ads : 1;
+  const through = scoped && ads > .8;
+  $("#lens").hidden = !through;
+  $("#dot").hidden = through;
+  gun.visible = !through;
   camera.updateProjectionMatrix();
   const recovery = recoil * (1 - Math.exp(-7 * dt));
   camera.rotation.x = Math.max(-1.35, camera.rotation.x - recovery);
@@ -795,6 +819,7 @@ function update(dt) {
     !body.action && (keys.ShiftLeft || keys.ShiftRight || sprint),
     crouched,
     aim,
+    steady,
   );
   const speed =
     (dt *
@@ -956,6 +981,7 @@ function update(dt) {
   $("#ammo").textContent = reloading ? "RICARICA" : ammo + " / " + body.reserve;
   $("#mode").textContent = [
     spec.name,
+    steady ? "RESPIRO SOSPESO" : scoped ? "PSO 2×" : "",
     crouched ? "BASSO" : stride === 6 ? "CORSA" : "",
     torch.intensity ? "LUCE" : "",
     muted ? "MUTO" : "",
@@ -1013,7 +1039,7 @@ renderer.setAnimationLoop(() => {
   gun.position.set(
     (0.16 + sway) * (1 - ads),
     -0.16 +
-      0.056 * ads +
+      (scoped ? 0.014 : 0.056) * ads +
       sway +
       drop * (weaponId === 1 && !body.action ? 0.32 : -0.055),
     -0.38 +
