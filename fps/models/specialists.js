@@ -740,6 +740,7 @@ export function specialist(id, role, { shared, skin, shadow }) {
     handset.position.copy(HOOK.at);
     antenna.position.set(-0.105, 1.38, -0.235);
     antenna.raycast = () => {}; // sporge dalle coperture: non deve farlo colpire
+    handset.raycast = () => {}; // davanti alla bocca non deve parare un colpo alla testa
     g.add(handset, antenna);
     rigs.set(g, {
       arm: g.getObjectByName("armL"),
