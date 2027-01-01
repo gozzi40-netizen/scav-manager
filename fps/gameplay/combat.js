@@ -2,7 +2,10 @@ export function pace(state, dt, moving, shift, crouch, aim, steady = false) {
   const run = moving && shift && !crouch && !aim && !state.exhausted;
   state.energy = Math.max(
     0,
-    Math.min(100, state.energy + dt * (steady ? -21 : run ? -17 : moving ? 9 : 15)),
+    Math.min(
+      100,
+      state.energy + dt * (steady ? -21 : run ? -17 : moving ? 9 : 15),
+    ),
   );
   if (!state.energy) state.exhausted = true;
   if (state.energy >= 30) state.exhausted = false;
@@ -31,7 +34,9 @@ export function enemyShot(g, now, distance, random = Math.random) {
   if (!g.sees || now < (g.nextShot ?? 0)) return null;
   const near = Math.max(0, Math.min(1, (20 - distance) / 16));
   g.nextShot = now + 1.65 - 0.8 * near + random() * 0.18;
-  return { hit: random() < 0.2 + 0.65 * near };
+  const bias =
+    { recruit: -0.17, marksman: 0.23, veteran: 0.07, boss: 0.1 }[g.kind] ?? 0;
+  return { hit: random() < Math.min(0.93, 0.2 + 0.65 * near + bias) };
 }
 export function investigate(g, t, dt, collides) {
   const p = g.model.position,

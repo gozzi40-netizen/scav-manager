@@ -1,3 +1,5 @@
+import { operations } from "./operations.js";
+import { labels, scenario, exchange, injury } from "../gameplay/pressure.js";
 import { mountScope } from "../models/pso.js";
 import { weapons } from "../gameplay/weapons.js";
 import { readRaid, commit, profile } from "../gameplay/campaign.js?v=16";
@@ -16,7 +18,7 @@ if (raidId && !campaign) {
 }
 import { tools, distribute, collect, unlock } from "../gameplay/security.js";
 import { vault } from "../world/vault.js";
-import { deploy, decide, report } from "../gameplay/tactics.js";
+import { deploy, report } from "../gameplay/tactics.js";
 import { animateGun, gait, effects, face } from "./motion.js?v=15";
 import { controls, qualityStep } from "./mobile.js?v=6";
 import {
@@ -33,10 +35,10 @@ import {
   wound,
   startCare,
   advanceCare,
-} from "../gameplay/survival.js?v=7";
+} from "../gameplay/survival.js?v=17";
 import { overhead } from "./cover.js";
 import * as fx from "../audio/effects.js?v=15";
-import { pace, hear, track, enemyShot } from "../gameplay/combat.js?v=16";
+import { pace, hear, enemyShot } from "../gameplay/combat.js?v=17";
 import * as T from "../vendor/three.module.min.js";
 import { buildWorld } from "../world/depot.js";
 import { weapon, guard } from "../models/actors.js?v=15";
@@ -47,7 +49,7 @@ import {
   patrols,
   blocked,
   advance,
-} from "../gameplay/raid.js?v=12";
+} from "../gameplay/raid.js?v=17";
 const $ = (s) => document.querySelector(s),
   canvas = $("canvas"),
   menu = $("#menu");
@@ -138,7 +140,9 @@ if (desktop) {
 let gun = weapon(weaponId);
 camera.add(gun);
 let attachment = "bare";
-let scoped = false, driftX = 0, driftY = 0;
+let scoped = false,
+  driftX = 0,
+  driftY = 0;
 const optic = document.querySelector("#optic");
 function syncScope() {
   optic.disabled = !!campaign || weaponId === 1;
@@ -197,14 +201,32 @@ function toggle(id) {
 for (const id of ["low", "run", "aim", "lamp", "sound"])
   $("#" + id).onclick = () => toggle(id);
 
-const offset = Math.floor(Math.random() * 3);
-const guards = patrols().map(([x, z], i) => {
-  const model = guard((i + offset) % 3);
+function create(x, z, kind) {
+  const id =
+    kind === "marksman"
+      ? 2
+      : kind === "recruit"
+        ? 1
+        : kind === "boss"
+          ? 0
+          : Math.floor(Math.random() * 3);
+  const model = guard(id, kind);
   scene.add(model);
   model.position.set(x, 0, z);
-  return { model, x, z, hp: 2 };
-});
+  return { model, x, z, kind, hp: kind === "boss" ? 4 : 2 };
+}
+const roster = ["leader", "recruit", "marksman", "veteran", "medic", "veteran"];
+if (Math.random() < 0.5) [roster[1], roster[4]] = [roster[4], roster[1]];
+const guards = patrols().map(([x, z], i) => create(x, z, roster[i]));
 deploy(guards);
+for (const g of guards) {
+  if (g.kind === "veteran") g.role = "cover";
+  g.med = g.kind === "veteran";
+  if (g.kind === "marksman") {
+    box(g.x, 0.57, g.z, 1.4, 1.14, 1.4, 0x514539);
+    g.model.position.y = 1.14;
+  }
+}
 distribute(guards);
 const visuals = effects(scene, gun);
 const collides = (x, z) => blocked(walls, x, z);
@@ -227,8 +249,10 @@ const file = box(
   false,
 );
 box(intel[0], 0.36, intel[1], 1, 0.72, 0.8, 0x59432b, false);
+const lights = [];
 for (const [x, z] of exits) {
   const mat = new T.MeshBasicMaterial({ color: 0x5dffc1 });
+  lights.push(mat);
   box(x, 2, z, 0.17, 4, 0.17, mat, false);
   box(x, 0.02, z, 3, 0.04, 3, mat, false);
 }
@@ -246,7 +270,13 @@ rain.setAttribute("position", new T.BufferAttribute(drops, 3));
 scene.add(
   new T.Points(rain, new T.PointsMaterial({ color: 0xd9eeff, size: 0.055 })),
 );
-const state = { ring: new Set(), gate: false, loot: false, hold: 0 },
+const state = {
+    ...scenario(),
+    ring: new Set(),
+    gate: false,
+    loot: false,
+    hold: 0,
+  },
   keys = {},
   ray = new T.Raycaster();
 let playing = false,
@@ -260,6 +290,26 @@ const pos = camera.position;
 const body = patient(),
   bags = [];
 body.reserve = 96 - mag;
+const ops = operations({
+  guards,
+  create,
+  scene,
+  fx,
+  exits,
+  state,
+  collides,
+  screened,
+  pos,
+  fall,
+  body,
+  lights,
+});
+const mags = [];
+let quick = false,
+  jammed = false,
+  clearing = false,
+  shots = 0,
+  checkUntil = 0;
 const selector = $("#weapon");
 for (const [id, w] of weapons.entries())
   selector.add(
@@ -307,6 +357,9 @@ if (campaign) {
   $("#campaign").hidden = false;
   $("#campaign").textContent = "Allenamento · Nessun rischio per la squadra";
 }
+if (campaign?.f.job != null)
+  $("#campaign").textContent +=
+    " · Il Segnalatore · " + campaign.f.jobText + " (+12.000 ₽)";
 let kills = 0,
   source = null;
 const pack = $("#pack");
@@ -377,7 +430,22 @@ function drawPack(message = "") {
     area.replaceChildren();
     if (own)
       area.textContent = [
+        ...(campaign?.f.job != null
+          ? [
+              "Il Segnalatore · " +
+                campaign.f.jobText +
+                ([body.watch, state.radioCache, state.medCache][campaign.f.job]
+                  ? " ✓ Estrai"
+                  : ""),
+            ]
+          : []),
         ...Array.from(state.ring, (k) => tools[k]),
+        ...(state.clue != null
+          ? [
+              "Documento · " +
+                ["Cartografo", "Sorella Ruggine", "Il Conte"][state.clue],
+            ]
+          : []),
         ...(state.loot ? ["▣ Valigetta 17"] : []),
       ].join(" · ");
     for (const [key, [label, mass, price, tag]] of Object.entries(goods)) {
@@ -429,6 +497,10 @@ function openPack(bag) {
   if (!playing) return;
   if (body.action || reloading) return notify("Termina prima l’azione");
   if (bag?.lock) return notify("Usa E · " + tools[bag.lock]);
+  if (bag?.intel != null) {
+    state.clue = bag.intel;
+    bag.intel = null;
+  }
   if (bag?.tool) {
     collect(state, bag);
     fx.click();
@@ -532,8 +604,11 @@ function search() {
   if (!playing || body.action || reloading) return;
   if (!bag) return notify("Nessun oggetto a portata");
   if (bag.lock) {
+    const lock = bag.lock;
     if (!unlock(state, bag))
       return notify("Serve " + tools[bag.lock] + " · Cerca sui corpi");
+    if (bag.kind === "chest")
+      state[lock === "cutter" ? "radioCache" : "medCache"] = true;
     bag.open();
     fx.click();
     if (bag.kind !== "chest") {
@@ -567,6 +642,9 @@ function end(win) {
     rub(value(body)) +
     " · " +
     kg(weight(body));
+  if (state.clue != null)
+    $("#brief").textContent += win ? " · Prova consegnata" : " · Prova persa";
+  if (state.fatal) $("#brief").textContent += " · " + state.fatal;
   if (campaign) {
     const items = {};
     for (const k of Object.keys(goods)) items[k] = body[k] || 0;
@@ -575,6 +653,9 @@ function end(win) {
       kills,
       hits: body.hits,
       items,
+      clue: win ? state.clue : null,
+      medCache: !!state.medCache,
+      radioCache: !!state.radioCache,
       rounds: body.reserve + ammo,
     };
     const stored = commit(localStorage, raidId, run, receipt);
@@ -585,18 +666,41 @@ function end(win) {
     $("#play").textContent = "TORNA AL COMANDO";
   } else $("#play").textContent = "RIPROVA";
 }
-function reload() {
-  if (playing && !body.action && ammo < mag && body.reserve && !reloading) {
-    reloading = spec.reload;
-    fx.click();
-  }
+function reload(fast = false) {
+  if (!playing || body.action || reloading) return;
+  clearing = jammed;
+  if (!clearing && (ammo === mag || !body.reserve))
+    return notify(ammo === mag ? "Già pieno" : "Riserva esaurita");
+  quick = fast === true && weaponId !== 2 && !clearing;
+  reloading = spec.reload * (clearing ? 0.6 : quick ? 0.68 : 1);
+  fx.click();
+}
+function inspect() {
+  if (playing && !reloading) checkUntil = t + 2;
 }
 function shoot() {
-  if (!playing || body.action || reloading || kick > 0.06) return;
+  if (!playing || body.action || reloading || kick > 0.06 || body.stun > 0)
+    return;
+  if (jammed) return notify("Inceppata · R per sbloccare");
   if (!ammo) return reload();
+  const wear = Math.min(
+    100,
+    100 - (campaign?.u.dur[0] ?? 100) + shots++ * 0.15,
+  );
+  if (Math.random() < wear * 0.00045) {
+    jammed = true;
+    triggerHeld = false;
+    fx.click();
+    return notify("Inceppata · R");
+  }
   ammo--;
   fx.shot(spec.volume * (attachment === "suppressor" ? 0.22 : 1), 0, weaponId);
-  hear(guards, pos, t, attachment);
+  hear(
+    guards.filter((g) => g.kind !== "untar" || state.hostile),
+    pos,
+    t,
+    attachment,
+  );
   const impulse =
     (attachment === "brake" ? 0.65 : 1) *
     (1 - 0.48 * ads) *
@@ -609,7 +713,11 @@ function shoot() {
   recoil += lift;
   camera.rotation.y += (Math.random() - 0.5) * 0.021 * impulse;
   kick = 0.15;
-  const dispersion = spec.spread * (1 - 0.85 * ads) * (crouched ? 0.7 : 1);
+  const dispersion =
+    spec.spread *
+    (body.zones?.includes("Braccio") ? 3 : 1) *
+    (1 - 0.85 * ads) *
+    (crouched ? 0.7 : 1);
   ray.setFromCamera(
     {
       x: ((Math.random() * 2 - 1) * dispersion) / camera.aspect,
@@ -621,27 +729,59 @@ function shoot() {
     [...solids, ...guards.map((g) => g.model)],
     true,
   )[0];
-  const g = guards.find((g) => hit && hit.object.parent === g.model);
+  const g = guards.find((g) => hit && g.model.getObjectById(hit.object.id));
   visuals.fire(g ? null : hit, attachment === "suppressor", gun);
   if (g) {
     g.last = { x: pos.x, z: pos.z };
     g.until = t + 12;
     $("#dot").style.background = "orange";
-    if (--g.hp === 0) {
-      const { x, z } = g.model.position;
-      kills++;
-      const loot = cache(x, z, "Corpo della guardia " + kills, {
-        kits: +(kills === 2),
-        reserve: loadout?.greedy ? 18 : 12,
-        bandages: +(kills !== 2),
-        [kills === 1 ? "chip" : kills === 2 ? "optic" : "watch"]: 1,
-      });
-      loot.mesh.visible = false;
-      loot.tool = g.tool;
-      visuals.fall(g.model, undefined, collides, loot.mesh.position);
-      guards.splice(guards.indexOf(g), 1);
+    if (g.kind === "untar") {
+      state.hostile = true;
+      for (const a of guards)
+        if (a.kind === "untar") {
+          a.last = { x: pos.x, z: pos.z };
+          a.until = t + 12;
+        }
     }
+    if (--g.hp === 0) fall(g, true);
+    else notify(labels[g.kind] + " · colpito");
+    if (g.kind === "untar") notify("UNTAR ostile");
   }
+}
+function fall(g, player) {
+  const { x, z } = g.model.position;
+  if (player) kills++;
+  const loot = cache(
+    x,
+    z,
+    labels[g.kind] + (g.kind === "leader" ? " · Documento riservato" : ""),
+    {
+      kits: +(g.kind === "medic"),
+      reserve: loadout?.greedy ? 18 : 12,
+      bandages: 1,
+      [g.kind === "marksman"
+        ? "optic"
+        : g.kind === "leader"
+          ? "chip"
+          : "watch"]: 1,
+    },
+  );
+  loot.mesh.visible = false;
+  loot.tool = g.tool;
+  if (g.kind === "leader") loot.intel = state.file;
+  if (g.kind === "marksman") {
+    const edge = [
+      [0, 1.3],
+      [1.3, 0],
+      [-1.3, 0],
+      [0, -1.3],
+    ].find(([dx, dz]) => !collides(x + dx, z + dz)) ?? [0, 1.3];
+    g.model.position.x += edge[0];
+    g.model.position.z += edge[1];
+    g.model.position.y = 0;
+  }
+  visuals.fall(g.model, undefined, collides, loot.mesh.position);
+  guards.splice(guards.indexOf(g), 1);
 }
 function look(dx, dy) {
   const scale = +sensitivity.value / 100;
@@ -667,7 +807,8 @@ onkeydown = (e) => {
   const id = { KeyC: "low", KeyF: "lamp", KeyM: "sound" }[e.code];
   if (id) toggle(id);
   if (e.code === "Escape") onblur();
-  if (e.code === "KeyR") reload();
+  if (e.code === "KeyR") reload(e.shiftKey);
+  if (e.code === "KeyT") inspect();
   if (e.code === "KeyE") search();
   if (e.code === "KeyB") care("bandage");
   if (e.code === "KeyH") care("kit");
@@ -703,7 +844,9 @@ canvas.onmousedown = (e) => {
     shoot();
   }
 };
-$("#reload").onpointerdown = reload;
+$("#reload").onpointerdown = () => reload();
+$("#inspect").onclick = inspect;
+$("#quick").onclick = () => reload(true);
 const { reset: resetTouch, tick: tickFire } = controls(canvas, $("#fire"), {
   move: (v) => (stick = v),
   look,
@@ -765,6 +908,7 @@ $("#play").onclick = () => {
     full.click();
   if (firstStart) {
     selector.disabled = true;
+    $("#quick").hidden = weaponId === 2;
     equip();
   }
   firstStart = false;
@@ -781,6 +925,8 @@ document.onpointerlockchange = () => {
 let nextHud = 0;
 function update(dt) {
   t += dt;
+  body.stun = Math.max(0, (body.stun || 0) - dt);
+  const bulletin = ops.tick(t);
   visuals.tick(dt);
   animateGates(dt);
   if (advanceCare(body, dt)) {
@@ -792,19 +938,29 @@ function update(dt) {
   const x = stick[0] + +!!keys.KeyD - +!!keys.KeyA,
     z = stick[1] + +!!keys.KeyS - +!!keys.KeyW;
   const move = Math.hypot(x, z),
-    aim = aiming && !reloading && !body.action;
+    aim = aiming && !body.stun && !reloading && !body.action;
   ads = T.MathUtils.damp(ads, aim ? 1 : 0, scoped ? 12 : 17, dt);
-  const steady = scoped && aim && !stamina.exhausted && !!(keys.ShiftLeft || keys.ShiftRight || sprint);
-  const amplitude = scoped ? ads * (steady ? .00045 : .0025) *
-    (2 - stamina.energy / 100 + body.hits * .55) : 0;
-  const xDrift = amplitude * Math.sin(t * 1.7), yDrift = amplitude * Math.sin(t * 2.4);
+  const steady =
+    scoped &&
+    aim &&
+    !stamina.exhausted &&
+    !!(keys.ShiftLeft || keys.ShiftRight || sprint);
+  const amplitude =
+    scoped || body.zones?.includes("Braccio")
+      ? (body.zones?.includes("Braccio") ? 2.3 : 1) *
+        ads *
+        (steady ? 0.00045 : 0.0025) *
+        (2 - stamina.energy / 100 + body.hits * 0.55)
+      : 0;
+  const xDrift = amplitude * Math.sin(t * 1.7),
+    yDrift = amplitude * Math.sin(t * 2.4);
   camera.rotation.x += xDrift - driftX;
   camera.rotation.y += yDrift - driftY;
   driftX = xDrift;
   driftY = yDrift;
   camera.fov = 72 - ads * (scoped ? 0 : 24);
   camera.zoom = scoped ? 1 + ads : 1;
-  const through = scoped && ads > .8;
+  const through = scoped && ads > 0.8;
   $("#lens").hidden = !through;
   $("#dot").hidden = through;
   gun.visible = !through;
@@ -812,19 +968,24 @@ function update(dt) {
   const recovery = recoil * (1 - Math.exp(-7 * dt));
   camera.rotation.x = Math.max(-1.35, camera.rotation.x - recovery);
   recoil -= recovery;
+  const limp = body.zones?.includes("Gamba");
   const stride = pace(
     stamina,
     dt,
     move > 0.05,
-    !body.action && (keys.ShiftLeft || keys.ShiftRight || sprint),
+    !limp && !body.action && (keys.ShiftLeft || keys.ShiftRight || sprint),
     crouched,
     aim,
     steady,
   );
+  if (body.zones?.includes("Torace"))
+    stamina.energy = Math.min(45, stamina.energy);
   const speed =
     (dt *
       (loadout?.pace ?? 1) *
       mobility(body) *
+      (limp ? 0.52 : 1) *
+      (body.stun ? 0.25 : 1) *
       (body.action ? 1.2 : stride)) /
     Math.max(1, move);
   const oldX = pos.x,
@@ -851,9 +1012,22 @@ function update(dt) {
   }
   if (reloading > 0.5 && reloading - dt <= 0.5) fx.click();
   if (reloading && (reloading = Math.max(0, reloading - dt)) === 0) {
-    const n = Math.min(mag - ammo, body.reserve);
-    ammo += n;
-    body.reserve -= n;
+    if (clearing) {
+      jammed = clearing = false;
+      notify("Arma sbloccata");
+    } else {
+      const result = exchange(
+        mags,
+        mag,
+        ammo,
+        body.reserve,
+        quick,
+        weaponId === 2,
+      );
+      ammo = result.ammo;
+      body.reserve = result.reserve;
+      if (quick) notify("Caricatore abbandonato");
+    }
   }
   kick = Math.max(0, kick - dt);
   if (spec.auto) tickFire(dt);
@@ -862,14 +1036,24 @@ function update(dt) {
     shoot();
   }
   if (!kick) $("#dot").style.background = "white";
-  for (const g of guards) {
+  for (const g of [...guards]) {
+    if (!body.hp) break;
+    if (g.hp <= 0) continue;
     const p = g.model.position;
     const beforeX = p.x,
       beforeZ = p.z;
-    decide(g, t, dt, collides, screened);
-    if (!g.treating) track(g, t, dt, collides);
+    ops.move(g, t, dt);
     const travel = Math.hypot(p.x - beforeX, p.z - beforeZ);
     gait(g, travel, dt);
+    if (g.kind === "marksman") p.y = 1.14;
+    if (g.kind === "untar" && !state.hostile) {
+      g.sees = false;
+      continue;
+    }
+    if (ops.clash(g, t)) {
+      face(g.model, g.last.x, g.last.z);
+      continue;
+    }
     const range = Math.hypot(p.x - pos.x, p.z - pos.z);
     const pan =
       ((p.x - pos.x) * Math.cos(yaw) - (p.z - pos.z) * Math.sin(yaw)) /
@@ -885,7 +1069,7 @@ function update(dt) {
     else if (p.x !== beforeX || p.z !== beforeZ)
       face(g.model, 2 * p.x - beforeX, 2 * p.z - beforeZ);
     const origin = p.clone();
-    origin.y = 1.45;
+    origin.y += 1.45;
     const distance = origin.distanceTo(pos);
     ray.set(origin, pos.clone().sub(origin).normalize());
     const inView =
@@ -893,16 +1077,34 @@ function update(dt) {
       distance < 4 ||
       g.model.getWorldDirection(new T.Vector3()).dot(ray.ray.direction) > 0;
     g.sees =
-      inView &&
+      (inView || g.kind === "marksman") &&
+      !(state.active && state.event === "Nebbia" && distance > 10) &&
       distance <
-        (t < g.until ? 20 : torch.intensity ? 16 : crouched ? 10 : 15) *
+        (g.kind === "marksman"
+          ? 26
+          : t < g.until
+            ? 20
+            : torch.intensity
+              ? 16
+              : crouched
+                ? 10
+                : 15) *
           (loadout?.stealth ?? 1) &&
       !(ray.intersectObjects(solids, false)[0]?.distance < distance);
     if (g.sees) {
       g.last = { x: pos.x, z: pos.z };
       g.until = t + 10;
       face(g.model, pos.x, pos.z);
+      if (g.kind === "leader" && t >= (g.commandAt || 0)) {
+        for (const a of guards)
+          if (a.team < 2 && !a.sees) {
+            a.last = { ...g.last };
+            a.until = t + 12;
+          }
+        g.commandAt = t + 5;
+      }
       if (report(g, guards, t)) fx.radio(pan);
+      if (g.kind === "leader" && state.callEnd && !state.called) continue;
       const shot = enemyShot(g, t, distance);
       if (shot) g.kick = 0.18;
       if (shot)
@@ -914,7 +1116,10 @@ function update(dt) {
       if (shot?.hit && loadout?.armor && Math.random() < loadout.armor)
         notify("Colpo assorbito dalla protezione");
       else if (shot?.hit) {
-        wound(body);
+        const zone = injury(body, campaign?.u.g[1] === 4 && !body.helmetSpent);
+        if (zone === "Testa") body.helmetSpent = true;
+        if (!body.hp) state.fatal = zone;
+        notify(body.stun ? "Elmetto 6B · stordito" : "Ferita · " + zone);
         $("#hud").animate(
           [{ background: "#f323" }, { background: "transparent" }],
           400,
@@ -936,7 +1141,23 @@ function update(dt) {
       Math.ceil(distance) +
       " m  " +
       "↑↗→↘↓↙←↖"[((Math.round((angle * 4) / Math.PI) % 8) + 8) % 8];
-  $("#health").textContent = "+ " + Math.ceil(body.hp);
+  $("#health").textContent =
+    "+ " + Math.ceil(body.hp) + " " + (body.zones || []).join(" · ");
+  ray.setFromCamera({ x: 0, y: 0 }, camera);
+  const sight = ray.intersectObjects(
+    [...solids, ...guards.map((g) => g.model)],
+    true,
+  )[0];
+  const identified = guards.find(
+    (g) => sight && g.model.getObjectById(sight.object.id),
+  );
+  const tag =
+    identified &&
+    sight.distance <= (state.active && state.event === "Nebbia" ? 10 : 26)
+      ? labels[identified.kind] +
+        (identified.kind === "untar" && !state.hostile ? " · NEUTRALE" : "")
+      : "";
+  $("#bulletin").textContent = [tag, bulletin].filter(Boolean).join(" · ");
   const bag = availableBag();
   $("#search").hidden = !bag;
   $("#med").textContent =
@@ -957,7 +1178,7 @@ function update(dt) {
               ? " · " + tools[bag.tool]
               : "")
         : "";
-  const injury = body.bleed
+  const injuryStatus = body.bleed
     ? body.hp <= 10
       ? "critical"
       : "bleeding"
@@ -967,9 +1188,9 @@ function update(dt) {
         ? "light"
         : "";
   const hud = $("#hud");
-  if (hud.dataset.wound !== injury) hud.dataset.wound = injury;
+  if (hud.dataset.wound !== injuryStatus) hud.dataset.wound = injuryStatus;
   $("#blood").textContent = body.bleed
-    ? "GRAVE · EMORRAGIA · B / H"
+    ? (body.hits === 1 ? "TORACE" : "GRAVE") + " · EMORRAGIA · B / H"
     : body.hits === 2
       ? "FERITA GRAVE"
       : body.hits
@@ -978,7 +1199,21 @@ function update(dt) {
   $("#health").style.color = body.bleed || body.hp <= 30 ? "#ff8269" : "";
   $("#carry").textContent = "I · " + kg(weight(body));
   $("#energy").value = stamina.energy;
-  $("#ammo").textContent = reloading ? "RICARICA" : ammo + " / " + body.reserve;
+  $("#ammo").textContent = reloading
+    ? clearing
+      ? "SBLOCCO"
+      : "RICARICA"
+    : jammed
+      ? "BLOCCATA · R"
+      : t < checkUntil
+        ? ammo + " / " + body.reserve
+        : !ammo
+          ? "VUOTA · R"
+          : ammo <= mag * 0.25
+            ? "QUASI VUOTA"
+            : ammo === mag
+              ? "PIENA"
+              : "IN USO";
   $("#mode").textContent = [
     spec.name,
     steady ? "RESPIRO SOSPESO" : scoped ? "PSO 2×" : "",
@@ -1030,11 +1265,12 @@ renderer.setAnimationLoop(() => {
   }
   if (playing) update(dt);
   rain.setDrawRange(0, height === 192 ? 250 : height === 256 ? 420 : 600);
-  animateGun(gun, reloading, kick);
+  const phase = reloading / (clearing ? 0.6 : quick ? 0.68 : 1);
+  animateGun(gun, phase, kick);
   const drop = body.action
     ? 1
     : (weaponId === 1 ? 0.275 : 0.55) *
-      Math.sin((Math.PI * reloading) / spec.reload);
+      Math.sin((Math.PI * phase) / spec.reload);
   const sway = (1 - ads) * Math.sin(t * 3) * 0.003;
   gun.position.set(
     (0.16 + sway) * (1 - ads),
