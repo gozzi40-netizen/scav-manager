@@ -1,5 +1,7 @@
+import { loadTest, buildTest, objective } from "../editor/world.js";
+import { list } from "../editor/layout.js";
 import { hitGuard } from "../gameplay/hit.js";
-import { operations } from "./operations.js";
+import { operations } from "./operations.js?v=21";
 import { labels, scenario, exchange, injury } from "../gameplay/pressure.js";
 import { mountScope } from "../models/pso.js";
 import { weapons } from "../gameplay/weapons.js";
@@ -39,18 +41,26 @@ import {
 } from "../gameplay/survival.js?v=17";
 import { overhead } from "./cover.js";
 import * as fx from "../audio/effects.js?v=15";
-import { pace, hear, enemyShot } from "../gameplay/combat.js?v=17";
+import { pace, hear, enemyShot } from "../gameplay/combat.js?v=21";
 import * as T from "../vendor/three.module.min.js";
 import { buildWorld } from "../world/depot.js";
 import { weapon, guard, radio as animateRadio } from "../models/actors.js?v=19";
 import {
-  spawn,
-  intel,
-  exits,
+  spawn as baseSpawn,
+  intel as baseIntel,
+  exits as baseExits,
   patrols,
   blocked,
   advance,
-} from "../gameplay/raid.js?v=17";
+} from "../gameplay/raid.js?v=21";
+const custom =
+  !campaign && new URLSearchParams(location.search).get("editor") === "1"
+    ? loadTest()
+    : null;
+const { spawn, intel, exits } = custom
+  ? objective(custom)
+  : { spawn: baseSpawn, intel: baseIntel, exits: baseExits };
+const extent = custom?.size ?? 64;
 const $ = (s) => document.querySelector(s),
   canvas = $("canvas"),
   menu = $("#menu");
@@ -125,7 +135,9 @@ function box(x, y, z, w, h, d, m, solid = true) {
   return o;
 }
 const roof = overhead();
-const environment = buildWorld({ scene, box, cover: roof.cover });
+const environment = custom
+  ? buildTest(custom, box, roof.cover)
+  : buildWorld({ scene, box, cover: roof.cover });
 solids.push(...roof.sheets);
 if (desktop) {
   const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -218,8 +230,23 @@ function create(x, z, kind) {
 }
 const roster = ["leader", "recruit", "marksman", "veteran", "medic", "veteran"];
 if (Math.random() < 0.5) [roster[1], roster[4]] = [roster[4], roster[1]];
-const guards = patrols().map(([x, z], i) => create(x, z, roster[i]));
-deploy(guards);
+const guards = custom
+  ? list(custom, "guard").map((o) => create(o.x, o.z, o.role))
+  : patrols().map(([x, z], i) => create(x, z, roster[i]));
+deploy(guards, custom ? () => 0.6 : Math.random);
+if (custom) {
+  for (const g of guards) {
+    if (g.kind === "untar") g.team = 3;
+    if (g.kind === "rival") g.team = 2;
+  }
+  document.title = custom.name + " · Prova FPS";
+  $("#menu small").textContent = "OFFICINA / " + custom.name;
+  $("#brief").textContent =
+    "E per perquisire le guardie e recuperare il codice. Prendi la valigetta e resta 10 secondi sul segnale verde. Eventi casuali disattivati.";
+  $("#home").textContent = "Torna all’editor";
+  $("#home").onclick = () => (location.href = "./editor/");
+}
+$("#editor").hidden = !!campaign || !!custom;
 for (const g of guards) {
   if (g.kind === "veteran") g.role = "cover";
   g.med = g.kind === "veteran";
@@ -228,7 +255,14 @@ for (const g of guards) {
     g.model.position.y = 1.14;
   }
 }
-distribute(guards);
+if (custom) {
+  const squad = guards.filter((g) => g.team < 2);
+  distribute(squad, () => 0);
+  squad[0].tool = "code";
+  squad[0].extra = ["key", "cutter"].filter(
+    (tool) => !squad.some((g) => g.tool === tool),
+  );
+} else distribute(guards);
 const visuals = effects(scene, gun);
 const collides = (x, z) => blocked(walls, x, z);
 const coverRay = new T.Raycaster();
@@ -262,8 +296,8 @@ const rain = new T.BufferGeometry(),
 // Drops fall vertically, so sample each column only at startup.
 const floors = new Float32Array(drops.length / 3);
 for (let i = 0; i < drops.length; i += 3) {
-  const x = (drops[i] = Math.random() * 64 - 32);
-  const z = (drops[i + 2] = Math.random() * 64 - 32);
+  const x = (drops[i] = Math.random() * extent - extent / 2);
+  const z = (drops[i + 2] = Math.random() * extent - extent / 2);
   const floor = (floors[i / 3] = roof.floor(x, z));
   drops[i + 1] = floor + Math.random() * (12 - floor);
 }
@@ -273,8 +307,18 @@ scene.add(
 );
 const state = {
     ...scenario(),
+    ...(custom
+      ? {
+          restricted: -1,
+          hunt: false,
+          starts: Infinity,
+          called: true,
+          event: guards.some((g) => g.team === 2) ? "Faida" : "Prova",
+          active: true,
+        }
+      : {}),
     ring: new Set(),
-    gate: false,
+    gate: !!custom,
     loot: false,
     hold: 0,
   },
@@ -386,8 +430,23 @@ function cache(x, z, name, items, field = false) {
   bags.push(bag);
   return bag;
 }
-const animateGates = vault(box, walls, solids, bags, file);
-for (const [x, z, name, items, lock] of caches) {
+if (custom)
+  bags.push({
+    kind: "case",
+    name: "Valigetta",
+    lock: "code",
+    mesh: file,
+    open() {
+      file.visible = false;
+    },
+  });
+const animateGates = custom ? () => {} : vault(box, walls, solids, bags, file);
+const locations = custom
+  ? custom.objects
+      .filter((o) => ["med", "radio"].includes(o.type))
+      .map((o) => [o.x, o.z, ...caches[+(o.type === "radio")].slice(2)])
+  : caches;
+for (const [x, z, name, items, lock] of locations) {
   const bag = cache(x, z, name, { ...items }, true);
   bag.lock = lock;
   bag.kind = "chest";
@@ -505,6 +564,7 @@ function openPack(bag) {
   }
   if (bag?.tool) {
     collect(state, bag);
+    for (const k of bag.extra || []) state.ring.add(k);
     fx.click();
   }
   playing = false;
@@ -577,7 +637,9 @@ function availableBag(inventoryOnly = false) {
       continue;
     if (
       bag.kind === "case" &&
-      (!state.gate || Math.abs(pos.x + 9) > 1.25 || Math.abs(pos.z + 3) > 1.25)
+      (!state.gate ||
+        Math.abs(pos.x - intel[0]) > 1.25 ||
+        Math.abs(pos.z - intel[1]) > 1.25)
     )
       continue;
     const delta = bag.mesh.position.clone().sub(pos);
@@ -632,11 +694,13 @@ function end(win) {
   menu.hidden = false;
   $("h1").textContent = win ? "ESTRATTO" : "KIA";
   $("#brief").textContent = win
-    ? "Valigetta consegnata · Deposito 17"
-    : "Contatto perso · Deposito 17";
+    ? "Valigetta consegnata · " + (custom?.name ?? "Deposito 17")
+    : "Contatto perso · " + (custom?.name ?? "Deposito 17");
   $("#brief").textContent +=
     " · Guardie eliminate " +
-    kills + " · Headshot " + headshots +
+    kills +
+    " · Headshot " +
+    headshots +
     " · Contenitori aperti " +
     body.searched +
     " · " +
@@ -774,6 +838,7 @@ function fall(g, player) {
   );
   loot.mesh.visible = false;
   loot.tool = g.tool;
+  loot.extra = g.extra;
   if (g.kind === "leader") loot.intel = state.file;
   if (g.kind === "marksman") {
     const edge = [
@@ -1136,7 +1201,14 @@ function update(dt) {
     }
   }
   if (body.hp <= 0) return end(false);
-  const { goal, distance, won } = advance(state, pos.x, pos.z, dt);
+  const { goal, distance, won } = advance(
+    state,
+    pos.x,
+    pos.z,
+    dt,
+    intel,
+    exits,
+  );
   file.visible = !state.loot;
   if (won) return end(true);
   const angle = Math.atan2(goal[0] - pos.x, pos.z - goal[1]) + yaw;

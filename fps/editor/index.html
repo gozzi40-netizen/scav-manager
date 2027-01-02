@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="it">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>Officina mappe · Scav Manager</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #101615;
+      color: #e3e7dd;
+      font: 14px system-ui;
+    }
+    header,
+    footer,
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    header,
+    footer {
+      padding: 14px 2vw;
+      background: #192120;
+      border-bottom: 1px solid #36443f;
+    }
+    header strong {
+      font: 900 19px monospace;
+      letter-spacing: 1px;
+      margin-right: auto;
+    }
+    a,
+    small,
+    label,
+    h3 {
+      color: #aabbb3;
+    }
+    a {
+      text-decoration: none;
+    }
+    a:hover {
+      color: white;
+    }
+    button,
+    input,
+    select {
+      background: #242f2c;
+      border: 1px solid #43504b;
+      color: inherit;
+      padding: 10px;
+      border-radius: 5px;
+      font: inherit;
+      min-width: 0;
+    }
+    button,
+    select {
+      cursor: pointer;
+    }
+    button:hover,
+    button.active {
+      border-color: #efb567;
+      color: #ffca81;
+      background: #383328;
+    }
+    button:disabled {
+      opacity: 0.42;
+      cursor: default;
+    }
+    #play {
+      background: #ffc071;
+      color: #201b16;
+      font-weight: bold;
+      padding-inline: 22px;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 202px minmax(0, 1fr) 230px;
+      height: calc(100dvh - 126px);
+      min-height: 500px;
+    }
+    aside {
+      background: #18201f;
+      padding: 14px;
+      overflow: auto;
+    }
+    h3 {
+      margin: 12px 0;
+      font: 700 12px monospace;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+    }
+    aside button,
+    aside input,
+    aside select {
+      width: 100%;
+    }
+    aside .row > * {
+      flex: 1;
+    }
+    #palette button {
+      text-align: left;
+      padding: 7px 10px;
+      margin-bottom: 4px;
+    }
+    #palette b {
+      display: inline-block;
+      width: 25px;
+      font: 700 16px monospace;
+    }
+    #stage {
+      overflow: auto;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      background: #101615;
+    }
+    #tools {
+      padding: 8px 12px;
+    }
+    #tools button {
+      padding: 7px 12px;
+    }
+    #coords {
+      margin-left: auto;
+      color: #c4cdbd;
+      font: 12px monospace;
+    }
+    #viewport {
+      overflow: auto;
+      overscroll-behavior: contain;
+    }
+    #plan {
+      display: block;
+      margin: auto;
+      touch-action: none;
+      user-select: none;
+      cursor: crosshair;
+    }
+    #plan g[data-i] {
+      cursor: grab;
+    }
+    #plan text {
+      pointer-events: none;
+    }
+    #hint {
+      font: 13px/1.6 monospace;
+      color: #b1c6b8;
+    }
+    #detail {
+      border-top: 1px solid #374640;
+      margin-top: 18px;
+    }
+    #detail > * {
+      margin-bottom: 9px;
+    }
+    #detail strong {
+      color: #ffc071;
+    }
+    #detail label {
+      display: block;
+    }
+    footer {
+      min-height: 54px;
+      font: 13px monospace;
+    }
+    #message {
+      margin-left: auto;
+      color: #8cdfaf;
+    }
+    #message.bad {
+      color: #ff9979;
+    }
+    #saved {
+      font: 12px monospace;
+      color: #9ac8b5;
+    }
+    #name {
+      font-weight: bold;
+    }
+    #size {
+      margin-top: 7px;
+    }
+    #delete {
+      color: #ffa38b;
+    }
+    button:focus-visible {
+      outline: 2px solid #ffa849;
+    }
+    @media (max-width: 880px) {
+      main {
+        grid-template-columns: 145px 1fr;
+        height: auto;
+      }
+      aside {
+        padding: 8px;
+      }
+      #stage,
+      #palette {
+        height: 65dvh;
+      }
+      #settings {
+        grid-column: 1/-1;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      #detail {
+        margin: 0;
+      }
+      header strong {
+        font-size: 15px;
+      }
+      #tools button {
+        padding: 6px;
+      }
+      #tools {
+        gap: 4px;
+      }
+      #coords {
+        display: none;
+      }
+      header button {
+        padding: 7px;
+      }
+      #palette button {
+        font-size: 12px;
+        padding: 8px 3px;
+      }
+      #palette b {
+        width: 19px;
+      }
+    }
+  </style>
+  <header>
+    <a href="../">← FPS</a><strong>OFFICINA / 17</strong><span id="saved"></span
+    ><button id="new">Nuova</button><button id="sample">Esempio</button
+    ><button id="open">Importa</button
+    ><input id="file" type="file" accept=".json" hidden /><button id="save">
+      Esporta JSON</button
+    ><button id="play">▶ Prova FPS</button>
+  </header>
+  <main>
+    <aside id="palette"></aside>
+    <div id="stage">
+      <div class="row" id="tools">
+        <button id="undo" title="Annulla">↶</button
+        ><button id="redo" title="Ripristina">↷</button
+        ><button id="out">−</button><button id="fit">100%</button
+        ><button id="in">+</button><span id="coords">N ↑ · 1 m</span>
+      </div>
+      <div id="viewport">
+        <svg id="plan" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+    </div>
+    <aside id="settings">
+      <div>
+        <h3>Scenario</h3>
+        <input id="name" aria-label="Nome mappa" maxlength="42" /><select
+          id="size"
+          aria-label="Dimensioni"
+        >
+          <option value="64">64 × 64 m</option>
+          <option value="96">96 × 96 m</option>
+          <option value="160">160 × 160 m</option>
+        </select>
+        <p id="hint">
+          Trascina un elemento sulla griglia o selezionalo e tocca il punto di
+          posa. Ogni quadretto vale 1 m. Nord in alto.
+        </p>
+      </div>
+      <div id="detail"></div>
+    </aside>
+  </main>
+  <footer>
+    <span id="counts"></span><span id="message" role="status"></span>
+  </footer>
+  <script type="module" src="editor.js"></script>
+</html>

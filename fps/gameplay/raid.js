@@ -53,12 +53,12 @@ export function blocked(walls, x, z) {
       Math.abs(x - w.x) < w.w / 2 + 0.34 && Math.abs(z - w.z) < w.d / 2 + 0.34,
   );
 }
-export function advance(state, x, z, dt) {
+export function advance(state, x, z, dt, target = intel, zones = exits) {
   const distance = ([a, b]) => Math.hypot(x - a, z - b);
 
   const goal = state.loot
-    ? routes(state, exits).reduce((a, b) => (distance(a) < distance(b) ? a : b))
-    : intel;
+    ? routes(state, zones).reduce((a, b) => (distance(a) < distance(b) ? a : b))
+    : target;
   state.hold = state.loot && distance(goal) < 2 ? state.hold + dt : 0;
   return { goal, distance: distance(goal), won: state.hold >= 10 };
 }

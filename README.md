@@ -43,3 +43,11 @@ Il raid sorteggia un evento tra oscuramento, nebbia, pattuglia neutrale UNTAR, a
 T o MUN mostra i colpi per due secondi. R cambia caricatore conservando quello parziale oppure sblocca un inceppamento. Shift+R o R! abbandona il caricatore. L’SKS si rifornisce dall’alto. L’usura aumenta la probabilità di blocco. Braccio ferito, gamba ferita e torace colpito penalizzano rispettivamente mira, mobilità e stamina. L’elmetto della 6B assorbe un primo colpo diretto alla testa con due secondi di stordimento.
 
 In campagna perquisisci il caposquadra ed estrai il documento. Nei Contratti compare Il Segnalatore. Il dossier determina se dovrai riportare un orologio, aprire la cassa radio o aprire quella medica. L’incarico viene assegnato al prossimo raid FPS e richiede l’estrazione. Il premio aggiuntivo è di 12.000 ₽.
+
+## Officina 17
+
+Apri [Editor mappe](https://gozzi40-netizen.github.io/scav-manager/fps/editor/) oppure usa il pulsante nel menu di allenamento. Per eseguire il progetto scaricato avvia `python3 -m http.server 8000` dalla radice e apri http://localhost:8000/fps/editor/.
+
+Trascina un elemento sulla pianta oppure selezionalo e tocca un punto. Le frecce spostano di un metro, R ruota, D duplica, Canc elimina. Per le guardie scegli il ruolo nel pannello di destra. Lo zoom va dal 100 al 600%. Ogni browser conserva automaticamente una bozza. Esporta JSON prima di passare a un altro progetto.
+
+Lo scenario richiede un ingresso, una valigetta, una o più uscite e almeno una guardia della guarnigione. Limiti di 350 elementi, 24 soldati e un caposquadra. Il controllo dei percorsi considera la griglia e gli ostacoli fissi. Le prove sono indipendenti dalla campagna, con eventi casuali e rinforzi disattivati. Perquisisci le guardie per il codice, raccogli la valigetta e resta dieci secondi all'uscita. Esc apre il menu per tornare all'editor.

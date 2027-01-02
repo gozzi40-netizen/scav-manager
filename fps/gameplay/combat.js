@@ -59,11 +59,11 @@ export function route(start, goal, blocked) {
   let best = queue[0],
     distance = Infinity;
   for (const n of queue) {
-    const key = n.x + 64 * n.z;
+    const key = n.x + 256 * n.z;
     if (
       seen.has(key) ||
-      Math.abs(n.x) > 31 ||
-      Math.abs(n.z) > 31 ||
+      Math.abs(n.x) > 79 ||
+      Math.abs(n.z) > 79 ||
       blocked(n.x, n.z)
     )
       continue;

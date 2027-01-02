@@ -1,5 +1,5 @@
 import { events, radio, routes, support } from "../gameplay/pressure.js";
-import { track, enemyShot } from "../gameplay/combat.js?v=17";
+import { track, enemyShot } from "../gameplay/combat.js?v=21";
 import { decide } from "../gameplay/tactics.js";
 
 export function operations({
@@ -163,10 +163,11 @@ export function operations({
       track(g, t, dt * (g.kind === "veteran" ? 1.2 : 1), collides);
   }
   function clash(g, t) {
-    if (s.event !== events[4] || !s.active) return false;
+    if (g.team === 3 || s.event !== events[4] || !s.active) return false;
     const p = g.model.position;
     const other = guards.find(
       (a) =>
+        a.team !== 3 &&
         (a.team === 2) !== (g.team === 2) &&
         dist(p, a.model.position) < 19 &&
         !screened(p, a.model.position),
