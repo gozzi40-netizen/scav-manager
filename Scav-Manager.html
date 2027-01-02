@@ -585,6 +585,21 @@ dialog:has(.folder){width:min(540px,96%);padding:14px;background:#1a211e}
 @media(max-width:410px){.folder{padding:11px;font-size:13px}.bio{gap:11px}.bio h3{font-size:23px}.filetabs button{font-size:12px}}
 .job .extra,dialog .extra{flex:none;padding:10px 12px;background:#ffb0560c;border-left:2px solid #d59d50;color:#edcc97;font-size:14px;line-height:1.45}
 .job small[id^=expiry]{color:#a7dab2}
+
+.missionCount{margin-top:20px;gap:14px;background:#1a2926;border:1px solid #406052;color:#b9e8ca}
+.missionCount strong{font:bold 23px monospace;margin-left:auto}
+.health{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border-radius:5px;font:bold 13px monospace;background:#101914;color:#9be0af}
+.health svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.health.light{background:#392e1b;color:#ffd080}.health.critical{background:#44211d;color:#ff9883}.health.lost{color:#bbceda}
+.health.critical svg{fill:currentColor}
+.contractsList{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.mainStory{margin-top:20px;border:1px solid #a87b41;background:linear-gradient(115deg,#332b20,#191f1c 78%)}
+.mainStory h3{font-size:clamp(23px,4vw,36px);margin:10px 0}
+.chapters{display:flex;gap:6px;margin:12px 0}
+.chapters span{flex:1;padding-top:8px;border-top:3px solid #525953;color:#b8bdb8;font:bold clamp(11px,1.6vw,15px) monospace}
+.chapters .now{color:#ffcb88;border-color:#ffb155}.chapters .past{color:#9be0af;border-color:#9be0af}
+@media(min-width:850px){.contractsList .job{display:grid;grid-template-columns:1fr 1fr;align-items:center;column-gap:28px}.contractsList .job>:nth-child(even){text-align:right}.contractsList .job .extra{grid-column:1/-1}.contractsList .job button{grid-column:1/-1}}
+@media(max-width:600px){.mainStory .item,.mainStory .row{flex-wrap:wrap}.mainStory button{white-space:normal;max-width:100%}.health{font-size:12px}}
 </style>
   <header><div class="bar" id="bar"></div></header>
   <main id="app"></main>
@@ -876,24 +891,9 @@ function draw() {
           "bare",
         ),
     );
-  const [map, min, risk] = maps[z];
-  const ops=subnav(6,4,"Destinazioni","Contratti")
+  const ops=subnav(6,4,"Sala operativa","Contratti")
   app.innerHTML=page===0?dashboard():page===5?wall():page===4?ops+board():page===3?shop():page===1||page===2?subnav(1,2,"Inventario","Mercato")+shop():page===6?
-    ops+fpsEntry()+sky()+title(
-        "crosshair",
-        "01 / Zona",
-        group(
-          maps.slice(0,s.keys===2?5:4)
-            .map(
-              (_, i) =>
-                '<span class="dot ' + (i === z ? "selected" : "") + '"></span>',
-            )
-            .join("") +
-            btn(icon("chevron-left"), "z=(z+(s.keys===2?4:3))%(s.keys===2?5:4);draw()", "square") +
-            btn(icon("chevron-right"), "z=(z+1)%(s.keys===2?5:4);draw()", "square"),
-        ),
-      ) +
-      `<div class="hero"><img class="scene" style="filter:hue-rotate(${[0, 58, 187, 330,108][z]}deg)" src="${assets["m"+z]}" alt=""><canvas aria-hidden="true" class="scene atmosphere" width="600" height="156" data-zone="${z}"></canvas><div class="tag">${icon("map-pin")} Zona 0${z + 1}</div><h1>${map}</h1><div class="group stats">${group(icon("clock") + min + " min")}${group('<span style="display:flex;align-items:center;gap:8px;color:' + ["#ffbf57", "#92df9a", "#ff8269", "#ff6960","#bb9eff"][z] + '">' + icon("triangle-alert") + "Rischio " + risk.toLowerCase() + "</span>")}${group(icon("package") + "Bottino ×" + loot())}</div>${btn("Prepara raid" + icon("arrow-right"), "prepare()", "primary")}</div>` +itinerary(z)+mapView():
+    ops+(mapView()||'<div class="panel"><h3>Nessuna missione in corso</h3>'+btn('Torna al comando','navigate(0)','outline')+'</div>'):
       title(
         "users",
         'Squadra scav <span class="count">' +
@@ -930,7 +930,7 @@ function card(u, i) {
         trait(u) +
         "</small></div>",
     ) +
-    btn(condition(u)+' · Morale '+u.morale,'care('+i+')','bare wide')+
+    btn('<span id="health'+i+'">'+healthBadge(u)+'</span> Morale '+u.morale,'care('+i+')','bare wide')+
     '<meter min="0" max="100" value="'+u.morale+'" aria-label="Morale"></meter><small>'+(roles[u.role]||'Recluta')+' · '+u.runs+' rientri · '+u.scars+' cicatrici</small>'+
     (u.optic===13?'<small>PSO 2×</small>':'')+(u.mod>=0?'<small>'+goods[u.mod]+'</small>':'')+
     (u.end&&u.squad?'<p>'+(jobs[u.job]?.[1]||"Raid libero")+" · "+u.squad+"</p>":"")+
@@ -1027,15 +1027,15 @@ const payout = (j) => jobs[j][4] + Math.min(5, s.rep[faction(j)] || 0) * 1000;
 function board() {
   syncOffers()
   return (
-    title("scroll-text", "Contratti") + signalJob() +
-    '<p id="offers">6 offerte · Ricambio ogni 30 minuti o alla chiusura del contratto. Le missioni avviate restano attive. Contano solo i rientri a tempo pieno. Apri tutti i rapporti per incassare.</p><div class="grid">' +
+    story()+title("scroll-text", "Contratti dei contractor") + signalJob() +
+    '<p id="offers">6 offerte · Ricambio ogni 30 minuti o alla chiusura del contratto. Le missioni avviate restano attive. Contano solo i rientri a tempo pieno. Apri tutti i rapporti per incassare.</p><div class="contractsList">' +
     jobs
       .map(([who, t, m, goal, c, g, ic], j) => {
         const run = s.contracts[j];
-        return `<article class="card job"><div class="tag">${icon(ic)}${who}</div><small>Reputazione ${s.rep[faction(j)] || 0}</small><h3>${t}</h3>${run?'<small>IN CORSO</small>':'<small id="expiry'+j+'"></small>'}<span>${maps[m][0]} · ${maps[m][1]} min</span><p>${goal}</p>${bonusOrder(j)}<small>${relations(j)}</small><b>${money(run?.pay ?? payout(j))} + ${goods[g]}</b>${run ? '<div id="prob'+j+'">'+liveEstimate(j)+'</div>'+btn("Rapporti " + run.results.length + "/" + run.count + " · Vai ai raid", "page=0;draw()", "wide") : btn("Prepara missione", "prepare(" + j + ")", "outline wide")}</article>`;
+        return `<article class="card job"><div class="tag">${icon(ic)}${who}</div><small>Reputazione ${s.rep[faction(j)] || 0}</small><h3>${t}</h3>${run?'<small>IN CORSO</small>':'<small id="expiry'+j+'"></small>'}<span>${maps[m][0]} · ${maps[m][1]} min</span><p>${goal}</p>${bonusOrder(j)}<small>${relations(j)}</small><b>${money(run?.pay ?? payout(j))} + ${goods[g]}</b>${run ? '<div id="prob'+j+'">'+liveEstimate(j)+'</div>'+btn("Rapporti " + run.results.length + "/" + run.count + " · Vai ai raid", "navigate(6)", "wide") : btn("Prepara missione", "prepare(" + j + ")", "outline wide")}</article>`;
       })
       .join("") +
-    "</div>"+story()+factionPanel()
+    "</div>"+factionPanel()
   )
 }
 function objective(j,results){
@@ -1590,11 +1590,12 @@ function tick() {
     if(el)el.innerHTML=liveEstimate(Number(j))
   }
   const count=(alerts.match(/<button/g)||[]).length
-  const time=document.getElementById("localTime")
-  if(time){
-    time.textContent=new Date(Date.now()).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})
-    if(Number(document.querySelector(".commandHero canvas").dataset.zone)!==(world().time+1)%4)return draw()
-  }
+  const counter=document.getElementById("activeCount")
+  if(counter)counter.textContent=missionCount()
+  if(page===7)s.team.forEach((u,i)=>{
+    const el=document.getElementById("health"+i)
+    if(el&&el.textContent!==condition(u))el.innerHTML=healthBadge(u)
+  })
   refreshButtons(banner,count?alerts:"")
   const badge = document.getElementById("radioCount");
 
@@ -2624,7 +2625,7 @@ document.addEventListener('touchend',e=>{
  const dx=e.changedTouches[0].clientX-g.x,dy=e.changedTouches[0].clientY-g.y
  if(Math.abs(dx)<55||Math.abs(dx)<2*Math.abs(dy))return
  const step=dx<0?1:-1
- if(g.map&&page===6){const n=s.keys===2?5:4;z=(z+n+step)%n;draw();return}
+ if(g.map&&page===0){const n=s.keys===2?5:4;z=(z+n+step)%n;draw();return}
  const to=sections[sectionIndex()+step]
  if(to!=null)navigate(to)
 },{passive:true})
@@ -2643,24 +2644,39 @@ function itinerary(zone,u){
  const stopped=u&&(u.missing||u.verdict==='kia')
  return '<div class="track"><div class="tracktitle">'+(u?(stopped?'Ultima stima':u.early?'Rientro anticipato':p===100?'Fine percorso':'Prossimo · '+labels[next])+'<strong>'+p+'%</strong>':'Itinerario previsto · 5 checkpoint')+'</div><div class="stops" style="--pct:'+p+'%">'+labels.map((n,i)=>'<span class="'+(u&&i*25<=p?'passed':'')+'">'+n+'</span>').join('')+'</div></div>'
 }
+function missionCount(){
+ const now=Date.now()
+ return new Set(s.team.filter(u=>!u.missing&&u.end>now).map(u=>u.party||"solo"+u.uid)).size
+}
 function dashboard(){
- const w=world(),z=(w.time+1)%4
- const counts=[0,0,0,0]
- for(const u of s.team)counts[u.missing?3:u.end?1:u.severe||u.hurt?2:0]++
- return `<div class="commandHero"><img class="scene" src="${assets["m"+z]}" alt=""><canvas class="scene atmosphere" width="600" height="156" data-zone="${z}"></canvas>
- <div class="kicker">COMANDO &nbsp; / &nbsp; <time id="localTime"></time></div>
- <h1>${w.night?'Notte':'Giorno'} · ${w.weather}</h1>
- <div>${w.event} · ${maps[w.zone][0]}</div>
- <div class="actions">${btn('Nuovo raid '+icon('arrow-right'),'navigate(6)','primary')}${btn('Contratti','navigate(4)')}</div></div>`+
- '<div class="numbers">'+counts.map((n,i)=>btn('<strong>'+n+'</strong>'+['Pronti','In raid','Feriti','Dispersi'][i],'navigate('+(i===1?6:7)+')')).join('')+'</div>'+
- fpsEntry()+mapView()+ '<div class="brief">'+item('<small>BOSS AVVISTATO · '+maps[z][0]+'</small><h3>'+w.boss+'</h3>',btn('Intel','bossInfo()','outline'))+
- item('<small>PERSONALE · '+s.team.length+' / '+cap()+'</small><div class="faces">'+s.team.map(u=>`<img alt="${name(u)}" src="${assets["p"+(u.id%4)]}">`).join('')+'</div>',btn('Squadra','navigate(7)'))+'</div>'+
- title('scroll-text','Ultimi rapporti',btn('Registro','raidLog()','bare'))+
- (s.log.slice(0,3).map(x=>'<p class="news">'+x.split('<br>')[0]+'</p>').join('')||'<p>Nessun rapporto ricevuto.</p>')
+ const [map,min,risk]=maps[z]
+ return btn(icon("radio")+'Missioni in corso <strong id="activeCount">'+missionCount()+'</strong>'+icon("arrow-right"),"navigate(6)","wide missionCount")+
+ title(
+        "crosshair",
+        "01 / Zona",
+        group(
+          maps.slice(0,s.keys===2?5:4)
+            .map(
+              (_, i) =>
+                '<span class="dot ' + (i === z ? "selected" : "") + '"></span>',
+            )
+            .join("") +
+            btn(icon("chevron-left"), "z=(z+(s.keys===2?4:3))%(s.keys===2?5:4);draw()", "square") +
+            btn(icon("chevron-right"), "z=(z+1)%(s.keys===2?5:4);draw()", "square"),
+        ),
+      ) +
+      `<div class="hero"><img class="scene" style="filter:hue-rotate(${[0, 58, 187, 330,108][z]}deg)" src="${assets["m"+z]}" alt=""><canvas aria-hidden="true" class="scene atmosphere" width="600" height="156" data-zone="${z}"></canvas><div class="tag">${icon("map-pin")} Zona 0${z + 1}</div><h1>${map}</h1><div class="group stats">${group(icon("clock") + min + " min")}${group('<span style="display:flex;align-items:center;gap:8px;color:' + ["#ffbf57", "#92df9a", "#ff8269", "#ff6960","#bb9eff"][z] + '">' + icon("triangle-alert") + "Rischio " + risk.toLowerCase() + "</span>")}${group(icon("package") + "Bottino ×" + loot())}</div>${btn("Prepara raid" + icon("arrow-right"), "prepare()", "primary")}</div>`+itinerary(z)+fpsEntry()+sky()
+}
+function healthBadge(u){
+ const [tone,path]=u.missing?["lost","M8 8a4 4 0 1 1 6 3.5Q12 13 12 15 M12 19h.1"]:
+ u.severe?["critical","M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z"]:
+ u.hurt>Date.now()?["light","M3 15 15 3h3l3 3v3L9 21H6l-3-3Z M8 10l6 6 M10 8l6 6"]:
+ ["fit","M3 12l6 6L21 5"]
+ return '<span class="health '+tone+'"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg>'+condition(u)+'</span>'
 }
 function radioDesk(){
  const calls=s.team.map((u,i)=>u.end>Date.now()&&speaker(u)===u&&u.radio?item(name(u)+' · '+maps[u.zone][0],btn(Date.now()>=u.next?'Rispondi':'Ascolta','channel('+i+')','outline')):'').join('')
- pop('Centrale radio',(calls||'<p>Nessuna squadra in linea.</p>')+btn('Sala operativa','navigate(0)','wide'))
+ pop('Centrale radio',(calls||'<p>Nessuna squadra in linea.</p>')+btn('Sala operativa','navigate(6)','wide'))
 }
 function reviewRaid(){
  if(!eligible())return plan()
@@ -2789,7 +2805,7 @@ function planIntel(id){
  const w=world()
  if(id!==w.time%3)return bossInfo()
  z=(w.time+1)%4
- navigate(6)
+ navigate(0)
  prepare()
 }
 
@@ -3337,9 +3353,12 @@ maps.push(["Laboratorio 17", 25, "Estremo", 36, 9]);
 function story() {
   const c = stats();
   return (
-    '<div class="panel"><div class="row"><h3>Operazione Faro</h3>' +
+    '<div class="panel mainStory"><div class="kicker">STORIA PRINCIPALE</div><div class="row"><h3>Operazione Faro</h3>' +
     btn("Carriera", "career()") +
-    "</div><p>La torre trasmette ancora. Recupera due materiali leggendari per aprire il Laboratorio 17 e decidere chi governerà la valle.</p>" +
+    '</div><div class="chapters">'+["Materiali","Laboratorio 17","La valle"].map((label,i)=>{
+      const stage=s.cleared?2:s.keys===2?1:0
+      return '<span class="'+(i===stage?'now':i<stage?'past':'')+'">'+(i<stage?'✓':'0'+(i+1))+' '+label+'</span>'
+    }).join('')+'</div><p>'+(s.cleared?'La torre è nelle tue mani. Scegli il destino della valle.':s.keys===2?'Il varco è aperto. Entra nel Laboratorio 17 e completa il raid senza estrazione anticipata.':'La torre trasmette ancora. Consegna due materiali leggendari per aprire il Laboratorio 17 e scoprire chi controlla il segnale.')+'</p>' +
     item(
       "Materiali consegnati · " + s.keys + "/2",
       btn(
